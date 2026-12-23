@@ -139,7 +139,12 @@
           } while (x && vistos.has(k) && ++n < 80);
           if (!x || n >= 80) return false;
           vistos.add(k);
-          out.push({ ...x, id: 'g' + huella(k + '|' + (x.g || x.p)).toString(36), fam: f.nombre, lec: f.lec });
+          out.push({
+            ...x,
+            id: 'g' + huella(k + '|' + (x.g || x.p) + ({ esc: '|esc', ord: '|ord' }[x.tipo] || '')).toString(36),
+            fam: f.nombre,
+            lec: f.lec,
+          });
         }
         return true;
       });

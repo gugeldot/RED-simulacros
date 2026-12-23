@@ -22,6 +22,24 @@ const FX = (() => {
     o.start(t);
     o.stop(t + dur + 0.02);
   }
+  /* Como tono, pero entra y se va despacio; corte = filtro que lo apaga */
+  function acorde(f, en, dur, tipo, v, corte = 2600) {
+    const t = ac.currentTime + en,
+      o = ac.createOscillator(),
+      g = ac.createGain(),
+      b = ac.createBiquadFilter();
+    o.type = tipo;
+    o.frequency.value = f;
+    b.type = 'lowpass';
+    b.frequency.setValueAtTime(corte, t);
+    b.frequency.exponentialRampToValueAtTime(corte / 2, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.09);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(b).connect(g).connect(vol);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
   const nota = (n) => 440 * 2 ** (n / 12),
     ESC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
   const SON = {
@@ -44,7 +62,16 @@ const FX = (() => {
       tono(190, 0, 0.16, 'sawtooth', 0.1, 130);
       tono(140, 0.11, 0.22, 'sawtooth', 0.1, 90);
     },
-    tic: () => tono(900, 0, 0.04, 'square', 0.05),
+    /* Fácil, mayor y cálido; Media, suspendido; Examen, menor con tritono, grave y con un golpe debajo */
+    dif: (n = 0) => {
+      if (n === 0) [-9, -5, -2, 3, 7].forEach((x, i) => acorde(nota(x), i * 0.05, 1.5, 'sine', 0.13));
+      else if (n === 1) [-12, -7, -5, 0, 2].forEach((x, i) => acorde(nota(x), i * 0.04, 1.4, 'triangle', 0.1));
+      else {
+        [-36, -29, -24, -21, -18].forEach((x, i) => acorde(nota(x), i * 0.03, 2.4, 'sawtooth', 0.09, 420));
+        acorde(nota(-35.7), 0, 2.4, 'sawtooth', 0.06, 300);
+        tono(70, 0, 0.5, 'sine', 0.3, 32);
+      }
+    },
     gana: (e = 1) => {
       [0, 4, 7, 12, 16, 19, 24].slice(0, 4 + e).forEach((x, i) => tono(nota(-2 + x), i * 0.09, 0.32, 'triangle', 0.2));
       [10, 14, 17].forEach((x) => tono(nota(x), 0.75, 0.8, 'sine', 0.08));
@@ -221,6 +248,113 @@ const FX = (() => {
         })
         .catch(() => {});
     },
+  };
+  /* Llamas de dibujo animado al pie de la pantalla, detrás del contenido; crecen al encenderse y encogen al apagarse */
+  const ALTO = 220,
+    CAPAS = [
+      { col: '#d9352b', paso: 92, alto: 128, base: 34, v: 1, borde: '#5a1216' },
+      { col: '#ff8a1f', paso: 74, alto: 88, base: 20, v: 1.35 },
+      { col: '#ffd84a', paso: 58, alto: 50, base: 8, v: 1.7 },
+    ];
+  let fv,
+    fx,
+    gotas = [],
+    arde = false,
+    fuerza = 0,
+    quema = false;
+  /* Una fila de lenguas: valle redondo, punta que se balancea */
+  function capa({ col, paso, alto, base, v, borde }, w, t) {
+    const suelo = ALTO + 6,
+      valle = (i) => suelo - (base + 6 * Math.sin(t * 1.7 * v + i * 2.1)) * fuerza,
+      n = Math.ceil(w / paso) + 1;
+    fx.beginPath();
+    fx.moveTo(-paso, suelo + 20);
+    fx.lineTo(-paso, valle(-1));
+    for (let i = -1; i < n; i++) {
+      const x0 = i * paso,
+        x1 = x0 + paso,
+        h = alto * (0.62 + 0.24 * Math.sin(t * 2.6 * v + i * 1.9) + 0.14 * Math.sin(t * 4.3 * v + i * 4.7)) * fuerza,
+        x = x0 + paso / 2 + paso * 0.3 * Math.sin(t * 2.1 * v + i * 1.3),
+        y = suelo - base * fuerza - h;
+      fx.bezierCurveTo(x0 + paso * 0.42, valle(i), x - paso * 0.3, y + h * 0.5, x, y);
+      fx.bezierCurveTo(x + paso * 0.08, y + h * 0.5, x1 - paso * 0.42, valle(i + 1), x1, valle(i + 1));
+    }
+    fx.lineTo(w + 2 * paso, suelo + 20);
+    fx.closePath();
+    fx.fillStyle = col;
+    fx.fill();
+    if (borde) {
+      fx.strokeStyle = borde;
+      fx.lineWidth = 4;
+      fx.lineJoin = 'round';
+      fx.stroke();
+    }
+  }
+  /* Llamita suelta con forma de gota */
+  function gota(x, y, r, col, borde) {
+    fx.beginPath();
+    fx.moveTo(x, y - r * 2);
+    fx.bezierCurveTo(x + r * 0.3, y - r, x + r, y - r * 0.6, x + r, y);
+    fx.arc(x, y, r, 0, Math.PI);
+    fx.bezierCurveTo(x - r, y - r * 0.6, x - r * 0.3, y - r, x, y - r * 2);
+    fx.fillStyle = col;
+    fx.fill();
+    if (borde) {
+      fx.strokeStyle = borde;
+      fx.lineWidth = 3;
+      fx.stroke();
+    }
+  }
+  function prende() {
+    if (quema) return;
+    if (!fv) {
+      fv = document.createElement('canvas');
+      fv.id = 'fuego';
+      fv.setAttribute('aria-hidden', 'true');
+      document.body.append(fv);
+      fx = fv.getContext('2d');
+    }
+    quema = true;
+    let ant = performance.now();
+    const paso = (ms) => {
+      const d = Math.min(3, Math.max(0, (ms - ant) / 16.7)),
+        w = innerWidth,
+        z = devicePixelRatio || 1,
+        si = arde && !quieto();
+      ant = ms;
+      if (fv.width !== Math.round(w * z) || fv.height !== Math.round(ALTO * z)) {
+        fv.width = Math.round(w * z);
+        fv.height = Math.round(ALTO * z);
+        fv.style.width = w + 'px';
+        fv.style.height = ALTO + 'px';
+      }
+      fuerza = quieto() ? 0 : Math.max(0, Math.min(1, fuerza + (si ? 0.018 : -0.03) * d));
+      fx.setTransform(z, 0, 0, z, 0, 0);
+      fx.clearRect(0, 0, w, ALTO);
+      if (!fuerza && !si) {
+        gotas = [];
+        quema = false;
+        return;
+      }
+      if (gotas.length < w / 130 && Math.random() < 0.05 * d * fuerza)
+        gotas.push({ x: Math.random() * w, y: ALTO - 70, r: 5 + Math.random() * 6, v: 0.8 + Math.random() * 0.8, f: Math.random() * 6 });
+      gotas = gotas.filter((p) => {
+        p.y -= p.v * d;
+        p.r -= 0.055 * d;
+        if (p.r < 1.5) return false;
+        const x = p.x + 7 * Math.sin(ms / 260 + p.f);
+        gota(x, p.y, p.r, '#ff8a1f', '#5a1216');
+        gota(x, p.y + p.r * 0.2, p.r * 0.5, '#ffd84a');
+        return true;
+      });
+      CAPAS.forEach((c) => capa(c, w, ms / 1000));
+      requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  }
+  api.fuego = (si) => {
+    arde = si;
+    if (si && !quieto()) prende();
   };
   const COL = ['#8ea2ff', '#4cc27d', '#ffcf5c', '#f07aa5', '#4cc9b9'];
   function lanza(n, f) {

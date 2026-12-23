@@ -34,6 +34,7 @@ module.exports = (ok, tr) => {
         for (const x of l) {
           total++;
           const nuevo = !vistos.has(x.id);
+          ok(nuevo || vistos.get(x.id).tipo === x.tipo, `${de}: ${x.id} es de dos tipos`);
           vistos.set(x.id, x);
           if (nuevo) revisa(x, de);
         }

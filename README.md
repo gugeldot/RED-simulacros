@@ -19,17 +19,13 @@ El juego se abre en el navegador. Para pararlo, cierra la terminal.
 
 | Modo | Qué se hace |
 |---|---|
-| Preguntas | Test |
-| Leer | Elegir qué hace una regla |
-| Piezas | Montar la regla |
-| Con trampas | Lo mismo, con piezas que sobran |
+| Test | Preguntas con opciones y elegir qué hace una regla |
+| Práctica | En Fácil, montar la regla o el proceso con piezas, y alguna sobra. Desde Media, escribir la regla, la respuesta o la cuenta |
 | Caza el fallo | Encontrar la pieza equivocada |
-| A mano | Escribirla. En criptografía, hacer la cuenta |
-| Contrarreloj | 90 segundos |
 | Simulacro | 10 preguntas y 3 reglas, sin pistas |
 | Recuperación | Lo fallado vuelve ese día y, según se acierta, a los 1, 3 y 7 días |
 
-Cada modo tiene tres dificultades (Fácil, Media y Examen) con entre 166 y 180 preguntas distintas en cada una: más de 12 000 en total. Una partida son 10 preguntas, o 5 si hay que escribir reglas de Examen, y salen primero las que menos has visto.
+Cada modo tiene tres dificultades (Fácil, Media y Examen) con entre 166 y 510 preguntas distintas en cada una: más de 12 000 en total. Una partida son 10 preguntas, o 5 si hay que escribir reglas de Examen, y salen primero las que menos has visto.
 
 Todas las partidas quedan guardadas con su nota. Se pueden revisar, repetir con las mismas preguntas o continuar si se dejaron a medias. Se aprueba con un 5.
 

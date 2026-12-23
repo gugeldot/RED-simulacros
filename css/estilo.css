@@ -1,3 +1,9 @@
+/* con tipo, el color de fondo se puede animar */
+@property --tinte {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0f1218;
+}
 :root {
   color-scheme: dark;
   --bg: #0f1218;
@@ -211,14 +217,6 @@ main {
   font-size: 14px;
   border-radius: 8px;
   padding: 3px 10px;
-}
-#seg {
-  font-variant-numeric: tabular-nums;
-  min-width: 40px;
-  text-align: right;
-}
-.prog .poco {
-  background: var(--bad);
 }
 .zona .pz.mal {
   border-color: var(--bad);
@@ -627,7 +625,7 @@ details .lec {
 .modos {
   margin-bottom: 32px;
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  grid-template-columns: 1.4fr 1fr 1fr;
   gap: 12px;
 }
 .modo {
@@ -675,9 +673,6 @@ details .lec {
 .mrec {
   --c: #ff9a8f;
 }
-.mrel {
-  --c: #ffcf5c;
-}
 .bola {
   position: absolute;
   top: 14px;
@@ -717,10 +712,11 @@ details .lec {
 }
 /* tipos de ejercicio de una dificultad */
 .nivs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 12px;
-  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
 }
 .prog {
   display: block;
@@ -910,11 +906,7 @@ details .lec {
     font-size: 22px;
   }
   .nivs {
-    grid-template-columns: 1fr 1fr;
     gap: 8px;
-  }
-  .niv {
-    padding: 12px;
   }
   .run summary {
     gap: 2px 10px;
@@ -1109,4 +1101,67 @@ input[type='checkbox']:checked::after {
 }
 .dentro li b {
   margin-right: 6px;
+}
+.cabeza small {
+  margin-left: 6px;
+  font: 500 17px var(--body);
+  color: var(--mut);
+}
+.ojo {
+  padding: 10px 14px;
+  border: 1px solid var(--warn);
+  border-radius: 10px;
+  color: var(--warn);
+}
+.nivs .niv {
+  flex: 0 1 260px;
+  gap: 8px;
+  padding: 26px 18px;
+  justify-items: center;
+  text-align: center;
+}
+.nivs .niv b {
+  font-size: 22px;
+}
+.heroe + .dos {
+  margin: 0 auto;
+}
+html {
+  transition: --tinte 1s ease-in-out;
+}
+[data-nivel='0'] {
+  --tinte: #4cc27d;
+}
+[data-nivel='1'] {
+  --tinte: #e7a93f;
+}
+[data-nivel='2'] {
+  --tinte: #ff6b6b;
+}
+body {
+  min-height: 100vh;
+  background: radial-gradient(130% 90% at 50% 0, color-mix(in srgb, var(--tinte) 24%, var(--bg)), var(--bg) 78%) fixed var(--bg);
+}
+.barra {
+  background: color-mix(in srgb, var(--tinte) 14%, var(--bg));
+}
+.dos .btn[data-dif][aria-pressed='true'] {
+  background: var(--tinte);
+}
+[data-nivel] .nivs .niv {
+  border-color: color-mix(in srgb, var(--tinte) 35%, var(--line));
+}
+[data-nivel] .nivs a.niv:hover,
+[data-nivel] .nivs .niv.ahora {
+  border-color: var(--tinte);
+}
+.cabeza small {
+  color: var(--tinte);
+}
+#fuego {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  z-index: -1;
+  pointer-events: none;
 }

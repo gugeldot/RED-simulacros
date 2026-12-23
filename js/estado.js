@@ -11,17 +11,12 @@ const suma = (l) => l.reduce((a, b) => a + b, 0);
 /* ---------- niveles ---------- */
 const MUNDO = { ipt: 'iptables', sno: 'Snort', squ: 'Squid', pro: 'Protocolos', cri: 'Criptografía' };
 const MODO = {
-  test: 'Preguntas',
-  lee: 'Leer',
-  piezas: 'Piezas',
-  trampas: 'Con trampas',
+  test: 'Test',
+  trampas: 'Práctica',
   caza: 'Caza el fallo',
-  mano: 'A mano',
-  reloj: 'Contrarreloj',
   sim: 'Simulacro',
 };
 const { DIF } = BANCO,
-  SEGUNDOS = 90,
   PREGUNTAS = 10;
 const NIV = [],
   ITEM = {}; // cada nivel es un tipo de ejercicio en una dificultad
@@ -42,11 +37,24 @@ for (const t in B)
   for (const dif of DIF) {
     const b = B[t][dif];
     Object.values(b).flat().forEach(registra);
-    const niveles = { test: b.test, ...b, reloj: [...b.test, ...(b.caza || [])] };
+    /* los retos escritos a mano están en varios modos del banco: al unirlos, una sola vez */
+    const une = (...l) => [...new Map(l.flat().map((x) => [x.id, x])).values()];
+    const niveles = {
+      test: une(b.test, b.lee || []),
+      trampas: b.caza
+        ? une(b.trampas, b.piezas, b.mano)
+        : une(b.piezas, dif === DIF[0] ? [] : b.mano, dif === DIF[1] ? B[t][DIF[0]].mano : []), // en Fácil no se escribe
+      ...(b.caza && { caza: b.caza }),
+    };
     for (const modo in niveles) NIV.push({ k: `${t}-${dif}-${modo}`, t, dif, modo, items: niveles[modo] });
   }
 const TEMAS = { pro: C.PRO, cri: C.CRI };
 const SIM = { k: 'simulacro', t: 'sim', modo: 'sim' };
+
+/* Práctica: con piezas en Fácil; desde Media se escribe */
+const deReglas = (n) => n.modo === 'trampas' && !!J.RETOS[n.t];
+const escribe = (n) => n.modo === 'trampas' && n.dif !== DIF[0];
+const nombreModo = (n) => T(MODO[n.modo]);
 
 const deMundo = (t) => NIV.filter((x) => x.t === t);
 const hecho = (k) => (P.niv[k] ?? -1) >= 5;
@@ -54,7 +62,7 @@ const estrellas = (nota) => (nota >= 9 ? 3 : nota >= 7 ? 2 : nota >= 5 ? 1 : 0);
 const difDe = (t) => P.dif[t] || DIF[0];
 /* Lo primero sin aprobar, empezando por la dificultad elegida */
 const pendiente = (t) => {
-  const l = NIV.filter((n) => (!t || n.t === t) && !hecho(n.k) && n.modo !== 'reloj');
+  const l = NIV.filter((n) => (!t || n.t === t) && !hecho(n.k));
   return l.find((n) => n.dif === difDe(n.t)) || l[0];
 };
 
@@ -116,13 +124,20 @@ async function carga() {
       P = { ...P, ...JSON.parse(localStorage.getItem('reglas') || '{}') };
     } catch {}
   }
-  /* notas de cuando había un solo nivel de preguntas y de contrarreloj por programa */
-  for (const t in MUNDO)
-    for (const [viejo, modo] of [
-      ['Conceptos-test', 'test'],
-      ['Contrarreloj-reloj', 'reloj'],
-    ])
-      if (P.niv[`${t}-${viejo}`] !== undefined) P.niv[`${t}-${DIF[0]}-${modo}`] ??= P.niv[`${t}-${viejo}`];
+  /* niveles que se unieron a otro: Conceptos y Leer, a Test; Piezas y Manual, a Práctica */
+  const une = [
+    ['lee', 'test'],
+    ['piezas', 'trampas'],
+    ['mano', 'trampas'],
+  ];
+  const pasa = (viejo, k) => {
+    if (P.niv[viejo] !== undefined) P.niv[k] = Math.max(P.niv[viejo], P.niv[k] ?? 0);
+  };
+  for (const t in MUNDO) {
+    pasa(`${t}-Conceptos-test`, `${t}-${DIF[0]}-test`);
+    for (const d of DIF) for (const [de, a] of une) pasa(`${t}-${d}-${de}`, `${t}-${d}-${a}`);
+  }
+  for (const r of P.runs) for (const [de, a] of une) if (r.k.endsWith('-' + de)) r.k = r.k.slice(0, -de.length) + a;
 }
 
 /* ---------- partidas ---------- */
@@ -142,7 +157,7 @@ function elige(items, n) {
   for (const x of l) (van.length < n && !v.has(x.id) && (fam[x.fam] = (fam[x.fam] || 0) + 1) <= 2 ? van : resto).push(x);
   return J.baraja([...van, ...resto].slice(0, n));
 }
-const cuantas = (n) => (n.modo === 'mano' && n.dif === 'Examen' && J.RETOS[n.t] ? PREGUNTAS / 2 : PREGUNTAS);
+const cuantas = (n) => (deReglas(n) && n.dif === 'Examen' ? PREGUNTAS / 2 : PREGUNTAS);
 function gana(puntos) {
   const antes = P.xp;
   P.xp += puntos;

@@ -1,4 +1,4 @@
-/* Una partida: niveles, recuperación, contrarreloj y simulacro */
+/* Una partida: niveles, recuperación, y simulacro */
 'use strict';
 let G = null; // partida en curso
 const RUBRICA = { ipt: 'Cadena −0,5 · otro fallo −0,25 · 3 fallos, 0', sno: 'Cada fallo −0,75 sobre 2,5 · 3 fallos, 0' };
@@ -16,10 +16,10 @@ const tarjetas = (k) =>
     .join('')}</div>`;
 
 /* ---------- arranque de cada modo ---------- */
-const modoDe = (n, id) => (ITEM[id].tipo === 'test' ? 'test' : n.modo === 'reloj' ? 'caza' : n.modo === 'sim' ? 'mano' : n.modo);
+const modoDe = (n, id) =>
+  ITEM[id].tipo === 'test' ? 'test' : n.modo === 'test' ? 'lee' : n.modo === 'sim' || escribe(n) ? 'mano' : n.modo;
 /* Con una partida anterior: la sigue donde se dejó o, si está entera, repite sus preguntas */
 function empieza(n, r) {
-  if (n.modo === 'reloj') return contrarreloj(n);
   const sigue = r && r.n === undefined && r.r.length < r.i.length,
     ids = r
       ? r.i.filter((id) => ITEM[id])
@@ -56,7 +56,7 @@ function sorteaSimulacro() {
 }
 const calcula = () => {
   const pesos = G.notas.map((_, i) => G.cola[i].peso || 1);
-  return G.reloj ? Math.min(10, G.aciertos) : Math.round((100 * suma(G.notas.map((x, i) => x * pesos[i]))) / suma(pesos)) / 10;
+  return Math.round((100 * suma(G.notas.map((x, i) => x * pesos[i]))) / suma(pesos)) / 10;
 };
 /* Guarda la partida respuesta a respuesta; con la última, su nota */
 function apunta(nota) {
@@ -64,9 +64,8 @@ function apunta(nota) {
   G.notas.push(nota);
   if (!run) return;
   if (!P.runs.includes(run)) P.runs.push(run);
-  if (G.reloj) run.i.push(G.q.id);
   run.r.push(Math.round(100 * nota) / 100);
-  if (!G.reloj && run.r.length < run.i.length) return;
+  if (run.r.length < run.i.length) return;
   run.n = calcula();
   P.niv[n.k] = Math.max(run.n, P.niv[n.k] ?? 0);
 }
@@ -87,46 +86,11 @@ function recupera() {
   reto();
 }
 
-function contrarreloj(n) {
-  partida({
-    n,
-    reloj: true,
-    t: n.t,
-    tit: `${tituloNivel(n)} · ${T(n.dif)}`,
-    aciertos: 0,
-    antes: P.niv[n.k],
-    run: { k: n.k, f: Date.now(), i: [], r: [] },
-  });
-  const g = G;
-  let ultimo = 99;
-  g.hasta = Date.now() + SEGUNDOS * 1000;
-  FX.son('toca');
-  reto();
-  const reloj = setInterval(() => {
-    if (G !== g) return clearInterval(reloj);
-    const queda = Math.max(0, (g.hasta - Date.now()) / 1000),
-      s = Math.ceil(queda);
-    $('#tiempo').style.width = (100 * queda) / SEGUNDOS + '%';
-    $('#tiempo').classList.toggle('poco', s <= 10);
-    $('#seg').textContent = s + ' s';
-    if (s && s <= 10 && s !== ultimo) {
-      ultimo = s;
-      FX.son('tic');
-    }
-    if (!queda) {
-      clearInterval(reloj);
-      fin();
-    }
-  }, 100);
-}
-
 /* ---------- pantalla de un reto ---------- */
 const esquema = () =>
   `<div class="red" role="img" aria-label="${T('Internet por eth0, DMZ por eth1 y red interna por eth2')}"><div class="net n0">Internet<br>10.5.0.0/24<br><code>eth0</code></div><div class="fw">${T('Cortafuegos')}</div><div class="n1">DMZ 10.5.1.0/24<br><code>eth1</code></div><div class="n2">${T('Red interna')} 10.5.2.0/24<br><code>eth2</code></div></div>`;
 
 function reto() {
-  if (G.reloj && G.i >= G.cola.length)
-    G.cola.push(...elige(G.n.items, G.n.items.length).map((x) => ({ id: x.id, modo: modoDe(G.n, x.id) })));
   const q = G.cola[G.i];
   if (!q) return fin();
   const it = C.sortea(I.loc(ITEM[q.id])),
@@ -136,16 +100,14 @@ function reto() {
   /* linea = línea en curso · restan = fallos que puntúan · intentos · pista usada · malo = va a recuperación */
   Object.assign(G, { q, it, linea: 0, restan: [], intentos: 0, pista: false, malo: false, contado: false, acabada: false, avisos: null });
   const pregunta = q.modo === 'lee' ? T(it.l.length > 1 ? '¿Qué hacen estas reglas?' : '¿Qué hace esta línea?') : it.g || it.p;
-  const teoria = !resiste && it.tipo !== 'test' && q.modo !== 'lee' && !G.sim && !G.reloj;
-  const avance = G.reloj
-    ? `<div class="prog"><i id="tiempo" style="width:${Math.max(0, (G.hasta - Date.now()) / SEGUNDOS / 10)}%"></i></div>`
-    : `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${G.cola.length}" aria-valuenow="${G.i}" aria-label="${T('Avance')}"><i id="barra" style="width:${(100 * G.i) / G.cola.length}%"></i></div>`;
+  const teoria = !resiste && it.tipo !== 'test' && q.modo !== 'lee' && !G.sim;
+  const avance = `<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${G.cola.length}" aria-valuenow="${G.i}" aria-label="${T('Avance')}"><i id="barra" style="width:${(100 * G.i) / G.cola.length}%"></i></div>`;
   app.innerHTML = `<div class="juego ${it.t}">
     <div class="cab"><div class="fila"><p class="mut">${G.tit}${q.rep ? ' · ' + T('repaso') : ''}</p>
-      <div class="fila"><span class="racha" id="racha" ${G.racha > 1 ? '' : 'hidden'}>${T('Racha {n}', { n: G.racha })}</span>${G.reloj ? `<b>${T('{n} aciertos', { n: G.aciertos })}</b><span id="seg"></span>` : ''}<a class="btn plano" href="${salida()}">${T('Salir')}</a></div></div>${avance}</div>
+      <div class="fila"><span class="racha" id="racha" ${G.racha > 1 ? '' : 'hidden'}>${T('Racha {n}', { n: G.racha })}</span><a class="btn plano" href="${salida()}">${T('Salir')}</a></div></div>${avance}</div>
     ${resiste ? `<p class="mut">${T('{n} fallos. Repasa antes:', { n: fallos })}</p>${tarjetas(it.lec)}` : ''}
     <h1 class="meta">${h(pregunta)}</h1>${it.c ? `<pre>${h(it.c)}</pre>` : ''}
-    ${it.t === 'ipt' && regla && !G.reloj ? esquema() : ''}
+    ${it.t === 'ipt' && regla ? esquema() : ''}
     <div id="z" class="zonaReto"></div><div id="r" aria-live="polite"></div>
     ${teoria ? `<details><summary>${T('Teoría')}</summary>${tarjetas(it.lec)}</details>` : ''}</div>`;
   scrollTo(0, 0);
@@ -186,7 +148,7 @@ function parecidas(it) {
   const palabras = (s) => new Set(s.split(/[\s.,;:]+/)),
     mias = palabras(ITEM[it.id].g),
     pool =
-      NIV.find((n) => n.modo === 'lee' && n.items.some((x) => x.id === it.id))?.items ||
+      Object.values(B[it.t]).find((b) => b.lee.some((x) => x.id === it.id))?.lee ||
       Object.values(ITEM).filter((x) => x.t === it.t && x.tipo === 'regla');
   const otras = J.baraja(pool.filter((x) => x.l.join() !== it.l.join() && I.loc(x).g !== it.g)),
     fam = otras.filter((x) => x.fam === it.fam).slice(0, 14);
@@ -228,7 +190,7 @@ function pideCaza() {
       G.malo = true;
       b.disabled = true;
       b.classList.add('mal');
-      if (G.reloj || fallos > 1) {
+      if (fallos > 1) {
         fallos = 2;
         return acaba(false, b);
       }
@@ -244,7 +206,7 @@ function pidePiezas() {
     orden = it.tipo === 'ord',
     linea = orden ? null : it.l[G.linea];
   const sol = orden ? it.z : J.piezas(it.t, linea);
-  const cuantas = q.modo === 'piezas' ? (sol.length < 4 ? 2 : 0) : Math.min(5, Math.max(3, Math.ceil(sol.length / 2)));
+  const cuantas = Math.min(5, Math.max(3, Math.ceil(sol.length / 2)));
   const sobran = orden ? it.x : J.trampas(it.t, sol).slice(0, cuantas);
   const todas = J.baraja([...sol, ...sobran]).map((x, i) => ({ x, i }));
   let mias = [];
@@ -457,29 +419,9 @@ function explicada(it, ok) {
   );
 }
 function cierra(nota, ok, el) {
-  const { it, q } = G,
-    g = G;
+  const { it, q } = G;
   G.acabada = true;
   celebra(nota, ok, el);
-  if (G.reloj) {
-    if (ok) G.aciertos++;
-    apunta(nota);
-    if (!ok) {
-      G.hasta -= 5000;
-      apuntaFallo(q.id);
-    }
-    guarda();
-    setTimeout(
-      () => {
-        if (G === g && !g.fin) {
-          G.i++;
-          reto();
-        }
-      },
-      ok ? 500 : 1900,
-    );
-    return;
-  }
   if (q.rep) {
     if (G.malo && !ok) G.cola.push({ ...q });
   } else {
@@ -510,7 +452,6 @@ function cierra(nota, ok, el) {
 }
 
 function fin() {
-  G.fin = true;
   const perfectas = G.notas.filter((x) => x === 1).length;
   if (G.rec) {
     app.innerHTML = `<div class="juego"><h1>${T('{a} de {b}', { a: perfectas, b: G.total })}</h1><div class="fila"><a class="btn pri" href="#">${T('Inicio')}</a>${paraHoy().length ? `<button class="btn" id="otra">${T('Repetir falladas')}</button>` : ''}</div></div>`;
@@ -529,10 +470,10 @@ function fin() {
   if (ap) gana(20 * est);
   guarda();
   const l = deMundo(n.t),
-    sig = l.slice(l.indexOf(n) + 1).find((x) => x.modo !== 'reloj');
-  const cuenta = G.reloj ? T('{a} de {b}', { a: G.aciertos, b: G.notas.length }) : T('{a} de {b} perfectas', { a: perfectas, b: G.total });
-  const rubrica = ['piezas', 'trampas', 'mano'].includes(n.modo) && RUBRICA[n.t];
-  app.innerHTML = `<div class="juego fin ${n.t}"><p class="mut">${G.tit}</p><h1>${T(G.reloj ? 'Tiempo' : ap ? 'Aprobado' : 'Suspenso')}</h1>${dibujaEstrellas(est)}
+    sig = l.slice(l.indexOf(n) + 1)[0];
+  const cuenta = T('{a} de {b} perfectas', { a: perfectas, b: G.total });
+  const rubrica = ['trampas', 'mano'].includes(n.modo) && RUBRICA[n.t];
+  app.innerHTML = `<div class="juego fin ${n.t}"><p class="mut">${G.tit}</p><h1>${T(ap ? 'Aprobado' : 'Suspenso')}</h1>${dibujaEstrellas(est)}
     <p class="nota"><span id="nota">${num(nota)}</span><small> / 10</small></p>
     <p>${cuenta}${record ? ' · ' + T('récord') : ''}</p>${rubrica ? `<p class="mut peq">${T(rubrica)}</p>` : ''}
     <div class="fila acc"><button class="btn pri" id="otra">${T('Otra partida')}</button>${ap && sig && !G.sim ? `<a class="btn" href="${ir(sig.k)}">${nombre(sig)}</a>` : ''}<a class="btn plano" href="${salida()}">${T('Partidas')}</a></div></div>`;
