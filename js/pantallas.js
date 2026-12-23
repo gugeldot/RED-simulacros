@@ -16,6 +16,7 @@ const ESCENA = {
   sno: '<path class="onda" d="M4 70h34l6-12 8 22 6-10h26l7-46 9 72 7-26h30l6-10 7 16 5-6h41"/><path class="pico" d="M84 70l7-46 9 72 7-26"/><rect class="haz" x="0" y="8" width="3" height="104" rx="1.5"/>',
   squ: '<g class="hilos"><path d="M26 26L96 60M26 60h70M26 94l70-34M104 60h70"/></g><circle cx="22" cy="26" r="9"/><circle cx="22" cy="60" r="9"/><circle cx="22" cy="94" r="9"/><rect x="82" y="42" width="36" height="36" rx="9"/><circle cx="178" cy="60" r="12"/><circle class="v1" cx="22" cy="60" r="5"/><circle class="v2" cx="22" cy="94" r="5"/>',
   pro: '<rect class="tubo" x="6" y="30" width="188" height="60" rx="30"/><rect class="tubo t2" x="20" y="42" width="160" height="36" rx="18"/><g class="sobre"><rect x="34" y="50" width="28" height="20" rx="4"/><path d="M36 53l12 9 12-9"/></g>',
+  cri: '<circle class="tubo" cx="100" cy="60" r="52"/><path class="marcas" d="M100.0 22.0L100.0 16.0M119.0 27.1L122.0 21.9M132.9 41.0L138.1 38.0M138.0 60.0L144.0 60.0M132.9 79.0L138.1 82.0M119.0 92.9L122.0 98.1M100.0 98.0L100.0 104.0M81.0 92.9L78.0 98.1M67.1 79.0L61.9 82.0M62.0 60.0L56.0 60.0M67.1 41.0L61.9 38.0M81.0 27.1L78.0 21.9"/><g class="aguja"><path d="M100 60V30"/><circle cx="100" cy="28" r="6"/></g><circle cx="100" cy="60" r="5"/>',
 };
 const escena = (t) => `<svg class="escena" viewBox="0 0 200 120" aria-hidden="true">${ESCENA[t]}</svg>`;
 const ir = (k) => '#' + encodeURIComponent(k);

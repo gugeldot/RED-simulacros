@@ -105,13 +105,13 @@ si('a9', R('a9')[1].join('\n').replaceAll('-s 10.5.0.254 ', ''));
 no('a4', R('a4')[1].join('\n').replaceAll('ESTABLISHED', 'ESTABLISHED,RELATED'), /a secas/);
 ok(J.nota('ipt', ['Revisa la cadena: x']) === 0.5 && J.nota('ipt', ['a', 'b']) === 0.5 && J.nota('ipt', ['a', 'b', 'c']) === 0, 'rúbrica');
 if (require('fs').existsSync(__dirname + '/../js/conceptos.js')) {
-  const C = require('../js/conceptos.js');
+  const C = require('../js/cripto.js');
   for (const q of [...Object.values(C.TEST).flat()]) {
     ok(!ids.has(q.id), 'id ' + q.id);
     ids.add(q.id);
     ok(q.r.length === 4 && new Set(q.r).size === 4 && q.w, q.id + ' opciones');
   }
-  for (const b of C.PRO) {
+  for (const b of [...C.PRO, ...C.CRI]) {
     b.ord.forEach((o) => {
       ok(!ids.has(o.id), o.id);
       ids.add(o.id);
@@ -120,7 +120,8 @@ if (require('fs').existsSync(__dirname + '/../js/conceptos.js')) {
     b.esc.forEach((o) => {
       ok(!ids.has(o.id), o.id);
       ids.add(o.id);
-      ok(C.vale(o, o.ac[0]) && !C.vale(o, 'zzz'), o.id);
+      const x = C.sortea(o);
+      ok(C.vale(x, x.ac[0]) && !C.vale(x, 'zzz'), o.id);
     });
   }
 }
@@ -137,7 +138,7 @@ if (require('fs').existsSync(__dirname + '/../js/conceptos.js')) {
 }
 // ---- inglés: todo traducido, incluidos los avisos del corrector
 const I = require('../js/i18n.js'),
-  C = require('../js/conceptos.js');
+  C = require('../js/cripto.js');
 I.idioma = 'en';
 const vistos = new Set();
 const tr = (x, de) => {
@@ -224,7 +225,7 @@ for (const x of Object.values(C.TEST).flat()) {
   forma(x.id, x.w, 'w');
   ok(new Set(I.loc(x).r).size === 4, x.id + ' opciones en inglés');
 }
-for (const b of C.PRO) {
+for (const b of [...C.PRO, ...C.CRI]) {
   b.ord.forEach((x) => {
     forma(x.id, x.g, 'g');
     forma(x.id, x.w, 'w');
@@ -234,17 +235,74 @@ for (const b of C.PRO) {
   b.esc.forEach((x) => {
     forma(x.id, x.g, 'g');
     forma(x.id, x.w, 'w');
-    ok(C.vale(I.loc(x), I.loc(x).ac[0]), x.id);
+    const L = C.sortea(I.loc(x));
+    ok(C.vale(L, L.ac[0]), x.id);
   });
 }
 for (const k in C.LECCION) {
   const e = I.EN.lecciones[k];
-  ok(e && e.length === C.LECCION[k].length && e.every((x) => x.length === 2), 'lección ' + k);
+  ok(e && e.length === C.LECCION[k].length && e.every((x) => x.length >= 2), 'lección ' + k);
 }
 {
   const src = require('fs'),
     app = ['pantallas', 'partida', 'estado'].map((f) => src.readFileSync(`${__dirname}/../js/${f}.js`, 'utf8')).join('\n');
   for (const m of app.matchAll(/\bT\('((?:[^'\\]|\\.)*)'/g)) tr(m[1], 'interfaz');
+}
+/* Ejercicios con números: se resuelven solo con el enunciado, por otro camino, y los pasos tienen que cuadrar */
+{
+  const pot = (b, e, m) => Number(BigInt(b) ** BigInt(e) % BigInt(m));
+  const busca = (f) => {
+    let i = 1;
+    while (!f(i)) i++;
+    return i;
+  };
+  const oct = (g) => [...g.matchAll(/[01]{4} [01]{4}/g)].map((m) => parseInt(m[0].replace(' ', ''), 2));
+  const bin = (x) =>
+    x
+      .toString(2)
+      .padStart(8, '0')
+      .replace(/^(.{4})/, '$1 ');
+  const todos = (v, g) => bin(oct(g).reduce((a, b) => a ^ b));
+  const resuelve = {
+    nx1: todos,
+    nx2: todos,
+    nx3: todos,
+    na2: todos,
+    na1: (v, g) => {
+      const l = g.match(/: ([0-9A-F ]+)\./)[1].split(' ');
+      for (let i = 1; i < +g.match(/fila (\d)/)[1]; i++) l.push(l.shift());
+      return l.join(' ');
+    },
+    na3: (v, g) => +g.match(/de (\d+) bits/)[1] / 32 + 6,
+    nd0: (v, g) => +g.match(/(\d+) mod/)[1] % +g.match(/mod (\d+)/)[1],
+    nd1: (v) => pot(v.α, v.a, v.p),
+    nd2: (v, g) => pot(+g.match(/recibe (\d+)/)[1], v.a, v.p),
+    nd3: (v) => pot(v.α, v.a * v.b, v.p),
+    nd4: (v) => pot(v.α, v.a * v.b, v.p),
+    nr1: (v) => v.p * v.q,
+    nr2: (v) => v.p * v.q - v.p - v.q + 1,
+    nr3: (v) => busca((d) => (d * v.e) % v.Φ === 1),
+    nr4: (v) => pot(v.M, v.e, v.n),
+    nr5: (v) => busca((m) => pot(m, v.e, v.n) === v.C),
+    nr6: (v) => busca((s) => pot(s, v.e, v.n) === v.H),
+    nr7: (v) => pot(v.S, v.e, v.n),
+  };
+  const calcula = (t) => Function(`return ${t.replace(/−/g, '-').replace(/·/g, '*').replace(/\^/g, '**').replace(/\d+/g, '$&n')}`)();
+  for (const o of C.CRI.flatMap((b) => b.esc).filter((x) => x.sorteo))
+    for (let i = 0; i < 300; i++) {
+      const x = C.sortea(o),
+        v = Object.fromEntries([...x.g.matchAll(/([\wα-ωΦ]+) = (\d+)/g)].map((m) => [m[1], +m[2]]));
+      ok(String(resuelve[o.id](v, x.g)) === x.ac[0] && !/[{}]/.test(x.g), `${o.id}: ${x.g} → ${x.ac[0]}`);
+      ok(C.vale(x, 'K = ' + x.ac[0]) && !C.vale(x, x.ac[0] + '1'), o.id + ' respuesta');
+      ok(x.pasos.at(-1).endsWith(x.ac[0]), `${o.id} pasos: ${x.pasos}`);
+      if (!/^n[dr][1-9]/.test(o.id)) continue;
+      const n = BigInt(v.n || v.p || 1);
+      for (const p of x.pasos.filter((y) => y && !y.includes('✗') && !y.includes('X') && !y.includes('K'))) {
+        const [izq, der] = p.replace(/ {2}\(mod.*/, '').split(' ≡ '),
+          t = izq.split(' = ').map(calcula);
+        if (o.id !== 'nr3') ok(t.every((y) => (y - t[0]) % n === 0n) && (!der || (calcula(der) - t[0]) % n === 0n), `${o.id} paso: ${p}`);
+      }
+    }
 }
 console.log(`${n} comprobaciones, ${mal} fallos, ${ids.size} retos`);
 process.exit(mal ? 1 : 0);

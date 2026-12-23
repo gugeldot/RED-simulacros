@@ -1055,3 +1055,21 @@ input[type='checkbox']:checked::after {
 .seguidos {
   margin-bottom: 12px;
 }
+.cri {
+  --c: #b9d455;
+}
+.progs > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.marcas {
+  opacity: 0.6;
+}
+.aguja {
+  transform-origin: 100px 60px;
+  animation: aguja 12s steps(12) infinite;
+}
+@keyframes aguja {
+  to {
+    transform: rotate(360deg);
+  }
+}

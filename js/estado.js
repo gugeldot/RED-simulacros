@@ -9,7 +9,7 @@ const num = (x) => (Math.round(x * 100) / 100).toLocaleString(P.idioma);
 const suma = (l) => l.reduce((a, b) => a + b, 0);
 
 /* ---------- niveles ---------- */
-const MUNDO = { ipt: 'iptables', sno: 'Snort', squ: 'Squid', pro: 'Protocolos' };
+const MUNDO = { ipt: 'iptables', sno: 'Snort', squ: 'Squid', pro: 'Protocolos', cri: 'Criptografía' };
 const MODO = {
   test: 'Preguntas',
   lee: 'Leer',
@@ -49,21 +49,20 @@ for (const t of ['ipt', 'sno', 'squ']) {
     }
   });
 }
-C.PRO.forEach((b, i) => {
-  C.TEST[b.k].forEach((x) => registra(x, 'pro', 'test', b.k));
-  b.ord.forEach((x) => registra(x, 'pro', 'ord', b.k));
-  b.esc.forEach((x) => registra(x, 'pro', 'esc', b.k));
-  nivel('pro', b.n, 'test', C.TEST[b.k], b.k);
-  if (!i)
-    nivel(
-      'pro',
-      'Contrarreloj',
-      'reloj',
-      C.PRO.flatMap((x) => C.TEST[x.k]),
-    );
-  nivel('pro', b.n, 'piezas', b.ord);
-  nivel('pro', b.n, 'mano', b.esc);
-});
+for (const [t, bloques] of [
+  ['pro', C.PRO],
+  ['cri', C.CRI],
+])
+  bloques.forEach((b, i) => {
+    C.TEST[b.k].forEach((x) => registra(x, t, 'test', b.k));
+    b.ord.forEach((x) => registra(x, t, 'ord', b.k));
+    b.esc.forEach((x) => registra(x, t, 'esc', b.k));
+    nivel(t, b.n, 'test', C.TEST[b.k], b.k);
+    const preguntas = bloques.flatMap((x) => C.TEST[x.k]);
+    if (!i) nivel(t, 'Contrarreloj', 'reloj', preguntas);
+    nivel(t, b.n, 'piezas', b.ord);
+    nivel(t, b.n, 'mano', b.esc);
+  });
 const SIM = { k: 'simulacro', t: 'sim', tramo: 'Simulacro', modo: 'sim' };
 
 const deMundo = (t) => NIV.filter((x) => x.t === t);

@@ -98,7 +98,7 @@ function reto() {
     G.cola.push(...J.baraja(G.n.items).map((x) => ({ id: x.id, modo: ITEM[x.id].tipo === 'test' ? 'test' : 'caza' })));
   const q = G.cola[G.i];
   if (!q) return fin();
-  const it = I.loc(ITEM[q.id]),
+  const it = C.sortea(I.loc(ITEM[q.id])),
     regla = it.tipo === 'regla';
   const fallos = P.rec[q.id]?.m,
     resiste = G.rec && fallos >= 3;
@@ -274,7 +274,7 @@ function pideTexto() {
     corta = it.tipo === 'esc',
     lineas = corta ? 1 : it.l.length;
   $('#z').innerHTML = `${lineas > 1 ? `<p class="mut">${T('{n} líneas · Ctrl + Intro comprueba', { n: lineas })}</p>` : ''}
-    <textarea id="txt" rows="${lineas > 1 ? lineas + 2 : corta ? 1 : 3}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="${T('Tu respuesta')}"></textarea>${controles()}`;
+    <textarea id="txt" ${/^\d+$/.test(it.ac?.[0]) ? 'inputmode="numeric"' : ''} rows="${lineas > 1 ? lineas + 2 : corta ? 1 : 3}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="${T('Tu respuesta')}"></textarea>${controles()}`;
   const txt = $('#txt');
   txt.focus({ preventScroll: true });
   txt.onkeydown = (e) => {
@@ -299,6 +299,7 @@ function ayuda(s) {
 }
 function textoPista() {
   const { it, q } = G;
+  if (it.f) return it.f;
   if (it.tipo === 'esc') return T('Empieza por «{a}» y tiene {n} caracteres.', { a: it.ac[0][0], n: it.ac[0].length });
   if (it.tipo === 'ord') return T('La primera pieza es «{a}».', { a: it.z[0] });
   return (q.modo === 'mano' ? it.l : [it.l[G.linea]])
@@ -394,6 +395,7 @@ function registro(it) {
 }
 function explicada(it, ok) {
   if (it.tipo === 'ord') return `<pre>${it.z.map(h).join('  →  ')}</pre>`;
+  if (it.pasos) return `<pre>${h(it.pasos.join('\n'))}</pre>`;
   if (it.tipo === 'esc') return ok ? '' : `<pre>${h(it.ac[0])}</pre>`;
   if (it.tipo !== 'regla') return '';
   const cadenas = it.t === 'ipt' ? J.cadenas(it) : [],
