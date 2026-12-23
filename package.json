@@ -1,0 +1,10 @@
+{
+  "name": "reglas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Juego para aprender iptables, Snort y Squid",
+  "scripts": {
+    "start": "python3 serve.py",
+    "test": "node tests/test.js"
+  }
+}
