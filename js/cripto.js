@@ -225,7 +225,8 @@ C.CRI = [
 const antes = C.vale;
 /* En los ejercicios vale «16» y también «K = 16»; los espacios dan igual */
 const limpia = (s) => s.replace(/^.*[=≡]/s, '').replace(/\s/g, '').toUpperCase();
-C.vale = (it, t) => it.sorteo ? limpia(t) === limpia(it.ac[0]) : antes(it, t);
+C.vale = (it, t) => it.sorteo || it.num ? limpia(t) === limpia(it.ac[0]) : antes(it, t);
 C.sortea = sortea;
+C.calc = {pasos, potencia, xor};
 if (typeof module !== 'undefined') module.exports = C;
 })(this);

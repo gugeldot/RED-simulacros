@@ -24,7 +24,28 @@ const hechos = (l) => l.filter((x) => hecho(x.k)).length;
 const barra = (l) => `<span class="prog"><i style="width:${(100 * hechos(l)) / l.length}%"></i></span>`;
 const dibujaEstrellas = (n) =>
   `<span class="est" role="img" aria-label="${T('{n} de 3 estrellas', { n })}">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
-const nombre = (n) => (n.tramo === 'Conceptos' ? T('Conceptos') : `${T(n.tramo)}: ${T(MODO[n.modo]).toLowerCase()}`);
+const nombre = (n) => `${T(MODO[n.modo])}, ${T(n.dif).toLowerCase()}`;
+/* Grupo de opciones: [valor, texto, href o nada] */
+const elector = (nombre, l, elegida, dato) =>
+  `<div class="dos" role="group" aria-label="${nombre}">${l
+    .map(([k, txt]) => `<button class="btn" data-${dato}="${h(k)}" aria-pressed="${k === elegida}">${txt}</button>`)
+    .join('')}</div>`;
+const eligeDif = (t) =>
+  elector(
+    T('Dificultad'),
+    DIF.map((d) => [d, T(d)]),
+    difDe(t),
+    'dif',
+  );
+const alElegirDif = (t, f) =>
+  $$('[data-dif]').forEach((b) => {
+    b.onclick = () => {
+      P.dif = { ...P.dif, [t]: b.dataset.dif };
+      guarda();
+      FX.son('toca');
+      f(b.dataset.dif);
+    };
+  });
 const volver = () => `<a class="btn plano volver" href="#">${T('← Inicio')}</a>`;
 
 function titulo(s) {
@@ -75,35 +96,129 @@ function programa(t) {
   P.vista = t;
   titulo(T(MUNDO[t]));
   const l = deMundo(t),
-    sig = pendiente(t);
-  const boton = (x) => {
+    sig = pendiente(t),
+    v = vistas();
+  const tarjeta = (x) => {
     const nota = P.niv[x.k],
-      txt = x.modo === 'reloj' ? T('Jugar') : T(MODO[x.modo]);
-    if (!abierto(x)) return `<span class="niv cerrado" aria-label="${T('{t}, cerrado', { t: txt })}">${txt}</span>`;
-    return `<a class="niv ${x === sig ? 'ahora' : ''}" href="${ir(x.k)}">${txt}${nota === undefined ? '' : `<small>${dibujaEstrellas(estrellas(nota))} ${num(nota)}</small>`}</a>`;
-  };
-  const seccion = (tramo) => {
-    const m = l.filter((x) => x.tramo === tramo);
-    return `<section class="sec entra ${m.some(abierto) ? '' : 'off'}"><header><h2>${T(tramo)}</h2><span class="peq mut">${hechos(m)}/${m.length}</span></header><div class="nivs">${m.map(boton).join('')}</div></section>`;
+      runs = runsDe(x.k).length;
+    return `<a class="niv entra ${x === sig ? 'ahora' : ''}" href="${ir(x.k)}"><b>${T(MODO[x.modo])}</b>
+      <span>${nota === undefined ? T('Sin jugar') : `${dibujaEstrellas(estrellas(nota))} ${num(nota)}`}</span>
+      <small>${[runs && T(runs === 1 ? '1 partida' : '{n} partidas', { n: runs }), x.modo !== 'reloj' && T('{a}/{b} vistas', { a: x.items.filter((y) => v.has(y.id)).length, b: x.items.length })].filter(Boolean).join(' · ')}</small></a>`;
   };
   const total = suma(l.map((x) => estrellas(P.niv[x.k] ?? 0)));
   app.innerHTML = `<div class="${t}">${volver()}
     <div class="heroe entra">${escena(t)}<div><h1>${T(MUNDO[t])}</h1>
-      <p class="mut">${T('{a}/{b} niveles · {c}/{d} estrellas', { a: hechos(l), b: l.length, c: total, d: 3 * l.length })}</p>${barra(l)}
-      ${sig ? `<a class="btn pri" href="${ir(sig.k)}">${nombre(sig)}</a>` : ''}</div></div>
-    <div class="secs">${[...new Set(l.map((x) => x.tramo))].map(seccion).join('')}</div></div>`;
+      <p class="mut">${T('{a}/{b} niveles · {c}/{d} estrellas', { a: hechos(l), b: l.length, c: total, d: 3 * l.length })}</p>${barra(l)}</div></div>
+    ${eligeDif(t)}
+    <div class="nivs">${l
+      .filter((x) => x.dif === difDe(t))
+      .map(tarjeta)
+      .join('')}</div></div>`;
+  alElegirDif(t, () => {
+    programa(t);
+    $('[data-dif][aria-pressed=true]').focus({ preventScroll: true });
+  });
   entrada();
+}
+
+/* ---------- pantalla de un nivel: empezar y partidas anteriores ---------- */
+let tema = ''; // en protocolos y criptografía, solo un tema
+const tituloNivel = (n) => (n === SIM ? T('Simulacro') : `${T(MUNDO[n.t])} · ${T(MODO[n.modo])}`);
+const fecha = (f) => new Date(f).toLocaleString(P.idioma, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const nombreTema = (t, k) => T(TEMAS[t].find((x) => x.k === k).n);
+
+function detalle(r) {
+  const fila = (id, i) => {
+    const it = ITEM[id] && I.loc(ITEM[id]),
+      nota = r.r[i];
+    if (!it || nota === undefined) return '';
+    const sol = it.tipo === 'regla' ? it.l.join('\n') : it.tipo === 'test' ? it.r[0] : it.tipo === 'ord' ? it.z.join('  →  ') : it.ac[0];
+    return `<li class="${nota === 1 ? 'si' : nota ? '' : 'no'}"><p><b>${num(10 * nota)}</b> ${h(it.g || it.p)}</p>${it.c ? `<pre>${h(it.c)}</pre>` : ''}<pre class="sol">${h(sol)}</pre></li>`;
+  };
+  return `<ol>${r.i.map(fila).join('')}</ol>`;
+}
+function historial(n) {
+  const l = runsDe(n.k);
+  if (!l.length) return '';
+  const fila = (r, i) => {
+    const bien = r.r.filter((x) => x === 1).length,
+      est = r.n === undefined ? T('A medias') : num(r.n);
+    return `<details class="run" data-run="${P.runs.indexOf(r)}"><summary><span class="mut">${i + 1}</span><span>${fecha(r.f)}${r.m && TEMAS[n.t] ? ` · ${nombreTema(n.t, r.m)}` : ''}</span><span class="mut">${T('{a} de {b}', { a: bien, b: r.n === undefined ? r.i.length : r.r.length })}</span><b class="${r.n === undefined ? 'mut' : r.n >= 5 ? 'si' : 'no'}">${est}</b></summary></details>`;
+  };
+  const filas = l.map(fila).reverse();
+  return `<section class="runs"><h2>${T('Partidas')}</h2>${filas.slice(0, 20).join('')}${filas.length > 20 ? `<button class="btn plano" id="masRuns">${T('Ver las {n}', { n: filas.length })}</button><div id="viejas" hidden>${filas.slice(20).join('')}</div>` : ''}</section>`;
+}
+
+function ficha(n) {
+  const sim = n === SIM,
+    nota = P.niv[n.k],
+    v = vistas(),
+    reloj = n.modo === 'reloj';
+  if (!sim) {
+    P.vista = n.t;
+    P.dif = { ...P.dif, [n.t]: n.dif };
+  }
+  const temas = sim || !TEMAS[n.t] || reloj ? [] : TEMAS[n.t].filter((b) => n.items.some((x) => x.lec === b.k));
+  if (!temas.some((b) => b.k === tema)) tema = '';
+  const items = sim ? [] : n.items.filter((x) => !tema || x.lec === tema);
+  const lecs = sim ? [] : [...new Set(items.flatMap((x) => x.lec))].filter(Boolean);
+  titulo(tituloNivel(n));
+  const datos = sim
+    ? T('10 de test + 3 reglas')
+    : reloj
+      ? T('90 s. Cada fallo quita 5.')
+      : T('{n} preguntas por partida · {a} de {b} vistas', {
+          n: Math.min(items.length, cuantas(n)),
+          a: items.filter((x) => v.has(x.id)).length,
+          b: items.length,
+        });
+  app.innerHTML = `<div class="juego ficha ${n.t}"><a class="btn plano volver" href="${sim ? '#' : '#' + n.t}">← ${sim ? T('Inicio') : T(MUNDO[n.t])}</a>
+    <div class="fila cabeza"><h1>${sim ? T('Simulacro') : T(MODO[n.modo])}</h1>${nota === undefined ? '' : `<span>${dibujaEstrellas(estrellas(nota))} ${T('Mejor: {n}', { n: num(nota) })}</span>`}</div>
+    ${sim ? '' : eligeDif(n.t)}
+    ${temas.length > 1 ? elector(T('Tema'), [['', T('Todos')], ...temas.map((b) => [b.k, T(b.n)])], tema, 'tema') : ''}
+    <div class="fila acc"><button class="btn pri" id="ya">${T('Empezar')}</button><span class="mut peq">${datos}</span></div>
+    ${lecs.length ? `<details><summary>${T('Teoría')}</summary>${tarjetas(lecs)}</details>` : ''}
+    ${historial(n)}</div>`;
+  $('#ya').onclick = () => empieza(n);
+  if (!sim)
+    alElegirDif(n.t, (d) => {
+      location.replace(ir(`${n.t}-${d}-${n.modo}`));
+    });
+  $$('[data-tema]').forEach((b) => {
+    b.onclick = () => {
+      tema = b.dataset.tema;
+      FX.son('toca');
+      ficha(n);
+      $(`[data-tema="${tema}"]`).focus({ preventScroll: true });
+    };
+  });
+  if ($('#masRuns'))
+    $('#masRuns').onclick = (e) => {
+      $('#viejas').hidden = false;
+      e.target.remove();
+    };
+  $$('.run').forEach((d) => {
+    d.ontoggle = () => {
+      if (!d.open || d.children.length > 1) return;
+      const r = P.runs[d.dataset.run],
+        sigue = r.n === undefined && r.r.length < r.i.length;
+      d.insertAdjacentHTML(
+        'beforeend',
+        `<div class="dentro">${reloj ? '' : `<button class="btn">${T(sigue ? 'Continuar' : 'Repetir estas')}</button>`}${detalle(r)}</div>`,
+      );
+      if (!reloj) d.querySelector('.dentro .btn').onclick = () => empieza(n, r);
+    };
+  });
 }
 
 function eligeReloj() {
   titulo(T('Contrarreloj'));
   app.innerHTML = `${volver()}<div class="saludo entra"><h1>${T('Contrarreloj')}</h1><p class="mut">${T('90 s. Cada fallo quita 5.')}</p></div>
-    <div class="progs">${NIV.filter((x) => x.modo === 'reloj')
-      .map((x) => {
-        const ok = abierto(x),
-          marca = P.niv[x.k],
-          txt = !ok ? T('Aprueba antes Conceptos') : marca === undefined ? '' : T('Récord: {n}', { n: marca });
-        return `<a class="programa entra ${x.t}" href="${ok ? ir(x.k) : '#' + x.t}">${escena(x.t)}<span class="txt"><b>${T(MUNDO[x.t])}</b><span>${txt}</span></span></a>`;
+    <div class="progs">${Object.keys(MUNDO)
+      .map((t) => {
+        const k = `${t}-${difDe(t)}-reloj`,
+          marca = P.niv[k];
+        return `<a class="programa entra ${t}" href="${ir(k)}">${escena(t)}<span class="txt"><b>${T(MUNDO[t])}</b><span>${T(difDe(t))}${marca === undefined ? '' : ' · ' + T('Récord: {n}', { n: marca })}</span></span></a>`;
       })
       .join('')}</div>`;
   entrada();
@@ -123,7 +238,6 @@ function ajustes() {
     ${casilla('sonido', T('Sonido'), !P.mudo)}
     <div class="ajuste"><label for="volumen">${T('Volumen')}</label><input type="range" id="volumen" min="5" max="100" step="5" value="${P.volumen}" ${P.mudo ? 'disabled' : ''}></div>
     ${casilla('efectos', T('Efectos y animaciones'), P.efectos)}
-    ${casilla('todos', T('Abrir todos los niveles'), P.abierto)}
     <div class="ajuste"><span>${T('Progreso')}</span><button class="btn peligro" id="borra">${T('Borrar')}</button></div></div>`;
   const cambia = (id, f) => {
     $(id).onchange = (e) => {
@@ -142,9 +256,6 @@ function ajustes() {
   });
   cambia('#efectos', (e) => {
     P.efectos = e.checked;
-  });
-  cambia('#todos', (e) => {
-    P.abierto = e.checked;
   });
   $$('[data-idioma]').forEach((b) => {
     b.onclick = () => {
@@ -191,7 +302,7 @@ function navega() {
   else if (k === 'reloj') eligeReloj();
   else if (k === 'ajustes') ajustes();
   else if (MUNDO[k]) programa(k);
-  else if (n && abierto(n)) empieza(n);
+  else if (n) ficha(n);
   else inicio();
   scrollTo(0, 0);
 }

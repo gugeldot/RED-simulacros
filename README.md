@@ -19,17 +19,23 @@ El juego se abre en el navegador. Para pararlo, cierra la terminal.
 
 | Modo | Qué se hace |
 |---|---|
-| Preguntas | Teoría y test |
+| Preguntas | Test |
 | Leer | Elegir qué hace una regla |
 | Piezas | Montar la regla |
 | Con trampas | Lo mismo, con piezas que sobran |
 | Caza el fallo | Encontrar la pieza equivocada |
-| A mano | Escribirla. En criptografía, calcular con números distintos cada vez |
+| A mano | Escribirla. En criptografía, hacer la cuenta |
 | Contrarreloj | 90 segundos |
 | Simulacro | 10 preguntas y 3 reglas, sin pistas |
 | Recuperación | Lo fallado vuelve ese día y, según se acierta, a los 1, 3 y 7 días |
 
-Cada nivel se aprueba con un 5. Idioma, sonido, animaciones y niveles abiertos se cambian en Ajustes.
+Cada modo tiene tres dificultades (Fácil, Media y Examen) con entre 166 y 180 preguntas distintas en cada una: más de 12 000 en total. Una partida son 10 preguntas, o 5 si hay que escribir reglas de Examen, y salen primero las que menos has visto.
+
+Todas las partidas quedan guardadas con su nota. Se pueden revisar, repetir con las mismas preguntas o continuar si se dejaron a medias. Se aprueba con un 5.
+
+![Partidas](docs/partidas.png)
+
+Idioma, sonido y animaciones se cambian en Ajustes.
 
 ![Un reto](docs/reto.png)
 
@@ -61,12 +67,15 @@ js/retos.js         retos de iptables, Snort y Squid
 js/conceptos.js     teoría, preguntas y protocolos
 js/cripto.js        criptografía y sus ejercicios
 js/i18n.js          inglés
+js/banco.js         reparte las preguntas por dificultad y modo
+js/banco-*.js       familias que las generan
 js/corrector.js     análisis, corrección y nota
 js/efectos.js       sonidos y animaciones
-js/estado.js        niveles y progreso
-js/pantallas.js     inicio, programas y ajustes
+js/estado.js        niveles, partidas y progreso
+js/pantallas.js     inicio, programas, niveles y ajustes
 js/partida.js       desarrollo de una partida
-tests/test.js
+tests/test.js       corrector, retos y traducciones
+tests/banco.js      todas las preguntas generadas
 ```
 
 Sin dependencias. Las pruebas usan Node:
@@ -75,4 +84,8 @@ Sin dependencias. Las pruebas usan Node:
 npm test
 ```
 
-Para añadir un reto: escríbelo en `js/retos.js` y su traducción, con el mismo `id`, en `js/i18n.js`. Las pruebas avisan si falta algo.
+Para añadir un reto suelto: escríbelo en `js/retos.js` y su traducción, con el mismo `id`, en `js/i18n.js`.
+
+Para añadir muchos: una familia en `js/banco-*.js`, es decir, una función que devuelve un reto al azar con los textos en pareja, `['español', 'inglés']`. El azar lleva semilla, así que las preguntas son siempre las mismas. Cambiar o añadir familias cambia parte del banco; las partidas guardadas omiten las preguntas que ya no existan.
+
+Las pruebas resuelven todas las preguntas y avisan si alguna se repite, no tiene inglés o admite una respuesta mala.

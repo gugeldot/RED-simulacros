@@ -304,5 +304,8 @@ for (const k in C.LECCION) {
       }
     }
 }
-console.log(`${n} comprobaciones, ${mal} fallos, ${ids.size} retos`);
+for (const x of [...require('../js/banco.js').DIF, ...[...C.PRO, ...C.CRI].map((b) => b.n)])
+  if (/[a-záéíóúñ]{4}/.test(x) && x !== 'Diffie-Hellman') tr(x, 'interfaz');
+const { total, distintas } = require('./banco.js')(ok, tr);
+console.log(`${n} comprobaciones, ${mal} fallos, ${total} preguntas en el banco (${distintas} distintas)`);
 process.exit(mal ? 1 : 0);
