@@ -27,7 +27,7 @@ function empieza(n, r) {
         ? sorteaSimulacro()
         : elige(
             n.items.filter((x) => !tema || x.lec === tema),
-            cuantas(n),
+            PREGUNTAS,
           ).map((x) => x.id);
   const run =
     sigue && ids.length === r.i.length
@@ -48,7 +48,7 @@ function empieza(n, r) {
 }
 /* Como el examen: diez de test, dos por programa, y una regla de cada uno, sin las fáciles */
 function sorteaSimulacro() {
-  const de = (t, modo) => DIF.slice(1).flatMap((d) => B[t][d][modo]);
+  const de = (t, modo) => difs(t).slice(1).flatMap((d) => B[t][d][modo]);
   return [
     ...J.baraja(Object.keys(MUNDO).flatMap((t) => elige(de(t, 'test'), 2))),
     ...J.baraja(Object.keys(J.RETOS)).flatMap((t) => elige(de(t, 'mano'), 1)),

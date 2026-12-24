@@ -15,9 +15,6 @@ const LECCION = {
   ['Cambiar direcciones', 'DNAT: destino, en PREROUTING. SNAT: origen, en POSTROUTING. Las dos, en la tabla nat.'],
   ['Publicar un servidor: dos reglas', 'PREROUTING cambia el destino; FORWARD deja pasar el paquete ya cambiado.', 'iptables -t nat -A PREROUTING … -j DNAT --to-destination 10.5.1.10:443\niptables -A FORWARD … -d 10.5.1.10 … -j ACCEPT'],
   ['Así puede caer', 'Explicar un PREROUTING con su FORWARD, o permitir SSH entre dos máquinas.']],
- ipt3: [
-  ['Una empresa entera', 'Se especifica todo: interfaces, IP, protocolo, los dos puertos y estado.'],
-  ['Cómo puntúa', 'Cadena −0,5. Otro fallo u omisión −0,25. Tres o más, 0.']],
  sno: [
   ['Detectar, no bloquear', 'Tres modos: sniffer (muestra), logger (guarda) y NIDS (aplica reglas).'],
   ['La cabecera: 7 partes', 'Acción, protocolo, IP y puerto de origen, ->, IP y puerto de destino.', 'alert tcp any any -> $HOME_NET 22 (…)'],
@@ -25,15 +22,7 @@ const LECCION = {
   ['Acciones', 'alert alerta y guarda. log solo guarda. pass ignora. drop bloquea y guarda. reject bloquea y avisa.']],
  sno1: [
   ['Buscar texto', 'content busca un texto. nocase, justo detrás, ignora las mayúsculas.'],
-  ['Desde el inicio', 'offset: dónde empezar. depth: cuántos bytes mirar. Escribe siempre offset:0; si falta, resta.', 'content:"GET"; offset:0; depth:3;']],
- sno2: [
-  ['Desde el patrón anterior', 'distance: cuántos bytes saltar. within: en cuántos buscar. Imponen un orden.', 'content:"USER"; offset:0; depth:4; content:"root"; distance:1; within:4;'],
-  ['No los mezcles', 'offset con depth (desde el inicio). distance con within (desde el anterior).'],
-  ['Contar repeticiones', 'threshold: type limit: las N primeras. type threshold: cada N. type both: una por intervalo al llegar a N.', 'threshold:type both, track by_src, count 20, seconds 60;']],
- sno3: [
-  ['Cuidado con el orden', 'En la regla del PUT, distance/within está mal: impone un orden que no se pide. Es depth:256 en los tres textos.'],
-  ['Cómo puntúa', 'Cada fallo −0,75 sobre 2,5. Tres o más, 0. msg es libre; flow y classtype no cuentan.'],
-  ['Y frente a O', 'Varios content: todos. Cualquiera de ellos: pcre.', 'pcre:"/(JOIN|NICK|SERVER)/";']],
+  ['Desde el inicio', 'offset: dónde empezar. depth: cuántos bytes mirar.', 'content:"GET"; offset:0; depth:3;']],
  squ: [
   ['Proxy caché', 'Entre los usuarios e Internet: guarda páginas y filtra. Puerto 3128.'],
   ['Definir y aplicar', 'acl define (nombre, tipo, valor). http_access aplica (allow o deny).', 'acl localnet src 192.168.1.0/24\nhttp_access allow localnet']],

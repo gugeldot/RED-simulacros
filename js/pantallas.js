@@ -33,7 +33,7 @@ const elector = (nombre, l, elegida, dato) =>
 const eligeDif = (t) =>
   elector(
     T('Dificultad'),
-    DIF.map((d) => [d, T(d)]),
+    difs(t).map((d) => [d, T(d)]),
     difDe(t),
     'dif',
   );
@@ -186,7 +186,7 @@ function ficha(n) {
   const datos = sim
     ? T('10 de test + 3 reglas')
     : T('{n} preguntas por partida · {a} de {b} vistas', {
-        n: Math.min(items.length, cuantas(n)),
+        n: Math.min(items.length, PREGUNTAS),
         a: items.filter((x) => v.has(x.id)).length,
         b: items.length,
       });

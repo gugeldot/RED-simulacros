@@ -27,7 +27,7 @@ The game starts in Spanish; switch to English in Settings (top right).
 | Mock exam | 10 questions and 3 rules, no hints |
 | Recovery | What you miss comes back that day and, as you get it right, after 1, 3 and 7 days |
 
-Each mode has three difficulties (Easy, Medium and Exam) with 166 to 510 different questions in each: over 12,000 in total. A run is 10 questions, or 5 when typing Exam rules, and the ones you have seen least come first.
+Protocols and cryptography have three difficulties (Easy, Medium and Exam); iptables, Snort and Squid have two (Easy and Medium), since an exam only asks for simple rules. There are over 8,500 different questions. A run is 10, and the ones you have seen least come first.
 
 Every run is saved with its score. You can review it, repeat the same questions or continue it if you left halfway. You need 5 out of 10 to pass.
 

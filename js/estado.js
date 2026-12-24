@@ -16,7 +16,7 @@ const MODO = {
   caza: 'Caza el fallo',
   sim: 'Simulacro',
 };
-const { DIF } = BANCO,
+const { DIF, difs } = BANCO,
   PREGUNTAS = 10;
 const NIV = [],
   ITEM = {}; // cada nivel es un tipo de ejercicio en una dificultad
@@ -34,7 +34,7 @@ for (const [t, bloques] of [
   }
 const B = BANCO.crea();
 for (const t in B)
-  for (const dif of DIF) {
+  for (const dif of difs(t)) {
     const b = B[t][dif];
     Object.values(b).flat().forEach(registra);
     /* los retos escritos a mano están en varios modos del banco: al unirlos, una sola vez */
@@ -59,7 +59,8 @@ const nombreModo = (n) => T(MODO[n.modo]);
 const deMundo = (t) => NIV.filter((x) => x.t === t);
 const hecho = (k) => (P.niv[k] ?? -1) >= 5;
 const estrellas = (nota) => (nota >= 9 ? 3 : nota >= 7 ? 2 : nota >= 5 ? 1 : 0);
-const difDe = (t) => P.dif[t] || DIF[0];
+/* quien se quedó en una que ya no existe pasa a la más alta que haya */
+const difDe = (t) => (difs(t).includes(P.dif[t]) ? P.dif[t] : P.dif[t] ? difs(t).at(-1) : DIF[0]);
 /* Lo primero sin aprobar, empezando por la dificultad elegida */
 const pendiente = (t) => {
   const l = NIV.filter((n) => (!t || n.t === t) && !hecho(n.k));
@@ -157,7 +158,6 @@ function elige(items, n) {
   for (const x of l) (van.length < n && !v.has(x.id) && (fam[x.fam] = (fam[x.fam] || 0) + 1) <= 2 ? van : resto).push(x);
   return J.baraja([...van, ...resto].slice(0, n));
 }
-const cuantas = (n) => (deReglas(n) && n.dif === 'Examen' ? PREGUNTAS / 2 : PREGUNTAS);
 function gana(puntos) {
   const antes = P.xp;
   P.xp += puntos;

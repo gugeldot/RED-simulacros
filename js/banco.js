@@ -7,6 +7,8 @@
   const C = nodo ? require('./cripto.js') : root.C,
     J = nodo ? require('./corrector.js') : root.J;
   const DIF = ['Fácil', 'Media', 'Examen'],
+    /* iptables, Snort y Squid acaban en Media: en el examen solo caen reglas sencillas */
+    difs = (t) => (t === 'pro' || t === 'cri' ? DIF : DIF.slice(0, 2)),
     REGLAS = ['lee', 'piezas', 'trampas', 'caza', 'mano'],
     POR_MODO = 160;
 
@@ -155,8 +157,8 @@
   const NIVEL = {
     // los que no son de Fácil
     Media:
-      'ti7 ti9 ts3 ts4 ts5 ts6 ts8 tq5 tq6 tw3 tw4 tp1 tp3 tp5 tt1 tt3 tt5 kc1 kc3 kc11 kc6 kc7 ka3 kh2 kd2 kd4 kr3 kr5 kf3 kf5 ow3 op1 op2 ot2 ot4 oc4 oa1 od1 or2 or3 of1 of3 ep2 ep5 et3 et5 ew4 ec4 ec6 eh4 ef3',
-    Examen: 'ti8 ts7 tq1 tq2 tp6 tp7 tp2 tt2 tt4 kc8 kc10 ka4 ka5 kh3 kr6 kf6 op3 op4 oc5 oa2 od2 or1 or4 of2 oh1 ep3 ep6 et6 nd4 ef1',
+      'ti7 ti9 ts3 ts4 ts5 ts6 ts8 tq5 tq6 tw3 tw4 tp1 tp3 tp5 tt1 tt3 tt5 kc1 kc3 kc11 kc6 kc7 ka3 kh2 kd2 kd4 kr3 kr5 kf3 kf5 ti8 ts7 tq1 tq2 ow3 op1 op2 ot2 ot4 oc4 oa1 od1 or2 or3 of1 of3 ep2 ep5 et3 et5 ew4 ec4 ec6 eh4 ef3',
+    Examen: 'tp6 tp7 tp2 tt2 tt4 kc8 kc10 ka4 ka5 kh3 kr6 kf6 op3 op4 oc5 oa2 od2 or1 or4 of2 oh1 ep3 ep6 et6 nd4 ef1',
   };
   const DE = Object.fromEntries(Object.entries(NIVEL).flatMap(([d, s]) => s.split(' ').map((id) => [id, d])));
   const amano = (d) => (x) => (DE[x.id] || 'Fácil') === d;
@@ -167,7 +169,7 @@
     for (const t of ['ipt', 'sno', 'squ', 'pro', 'cri']) {
       const bloques = { pro: C.PRO, cri: C.CRI }[t];
       B[t] = {};
-      DIF.forEach((d, i) => {
+      difs(t).forEach((d, i) => {
         const R = azar(`${t}-${d}`),
           vistos = new Set(),
           b = (B[t][d] = {});
@@ -183,8 +185,8 @@
           mete('piezas', fijas(de('ord', 'ord')), 170);
           mete('mano', fijas(de('esc', 'esc')), 170);
         } else {
-          const lec = i === 2 ? [t + 2, ...(C.LECCION[t + 3] ? [t + 3] : [])] : [i ? t + 1 : t];
-          const propias = (i < 2 ? J.RETOS[t][i] : J.RETOS[t].slice(2).flat()).map((x) => ({ ...x, tipo: 'regla', fam: x.id }));
+          const lec = i ? [t + 1, t + 2].filter((k) => C.LECCION[k]) : [t];
+          const propias = J.RETOS[t][i].map((x) => ({ ...x, tipo: 'regla', fam: x.id }));
           propias.forEach((x) => vistos.add(clave(x)));
           /* un sexto lote alimenta las preguntas de «¿qué línea hace esto?» */
           const todas = llena(fams[`${t}-${d}-regla`], 6 * POR_MODO, R, vistos).sort((a, c) =>
@@ -259,7 +261,7 @@
     };
   }
 
-  const API = { DIF, REGLAS, POR_MODO, familia, regla, test, ord, esc, lista, tabla, sueltas, tramos, opciones, azar, huella, crea };
+  const API = { DIF, difs, REGLAS, POR_MODO, familia, regla, test, ord, esc, lista, tabla, sueltas, tramos, opciones, azar, huella, crea };
   if (nodo) module.exports = API;
   else root.BANCO = API;
 })(this);

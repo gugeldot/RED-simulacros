@@ -1,5 +1,7 @@
 // npm test — comprueba que cada solución vale (escrita y con piezas) y que cada trampa falla
-const J = require('../js/corrector.js');
+const J = require('../js/corrector.js'),
+  LARGAS = require('./reglas-largas.js');
+const RETOS = Object.fromEntries(Object.entries(J.RETOS).map(([t, l]) => [t, [...l, LARGAS[t]]]));
 let n = 0,
   mal = 0;
 const ok = (c, m) => {
@@ -10,8 +12,8 @@ const ok = (c, m) => {
   }
 };
 const ids = new Set();
-for (const t in J.RETOS)
-  J.RETOS[t].flat().forEach((r) => {
+for (const t in RETOS)
+  RETOS[t].flat().forEach((r) => {
     ok(!ids.has(r.id), 'id repetido ' + r.id);
     ids.add(r.id);
     ok(r.l.length === 1 || r.p?.length === r.l.length, r.id + ' subenunciados');
@@ -38,7 +40,7 @@ for (const t in J.RETOS)
     });
   });
 const R = (id) => {
-  for (const t in J.RETOS) for (const r of J.RETOS[t].flat()) if (r.id === id) return [t, r.l, r.n];
+  for (const t in RETOS) for (const r of RETOS[t].flat()) if (r.id === id) return [t, r.l, r.n];
 };
 const si = (id, x) => {
   const [t, l, f] = R(id);
@@ -130,8 +132,8 @@ if (require('fs').existsSync(__dirname + '/../js/conceptos.js')) {
     const [t, l, f] = R(id);
     return J.nota(t, J.fallos(t, l, x, J.corrige(t, l, x, f)));
   };
-  for (const t in J.RETOS)
-    for (const x of J.RETOS[t].flat())
+  for (const t in RETOS)
+    for (const x of RETOS[t].flat())
       if (x.l.flatMap((l) => J.piezas(t, l)).length > 5) ok(pt(x.id, 'hola') === 0, x.id + ' texto sin sentido puntúa');
   ok(pt('s4', 'alert tcp any any -> 192.168.1.0/24 22 (msg:"x"; sid:1000005; rev:1)') === 0.7, 'un ; olvidado es un fallo');
   ok(pt('i8', 'iptables -A INPUT -p tcp --dport 80 --state NEW -j ACCEPT') === 0.75, 'falta -m state: un fallo');

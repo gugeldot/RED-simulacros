@@ -25,7 +25,7 @@ El juego se abre en el navegador. Para pararlo, cierra la terminal.
 | Simulacro | 10 preguntas y 3 reglas, sin pistas |
 | Recuperación | Lo fallado vuelve ese día y, según se acierta, a los 1, 3 y 7 días |
 
-Cada modo tiene tres dificultades (Fácil, Media y Examen) con entre 166 y 510 preguntas distintas en cada una: más de 12 000 en total. Una partida son 10 preguntas, o 5 si hay que escribir reglas de Examen, y salen primero las que menos has visto.
+Protocolos y criptografía tienen tres dificultades (Fácil, Media y Examen); iptables, Snort y Squid, dos (Fácil y Media), porque en un examen solo se piden reglas sencillas. Son más de 8 500 preguntas distintas. Una partida son 10, y salen primero las que menos has visto.
 
 Todas las partidas quedan guardadas con su nota. Se pueden revisar, repetir con las mismas preguntas o continuar si se dejaron a medias. Se aprueba con un 5.
 
@@ -72,6 +72,7 @@ js/pantallas.js     inicio, programas, niveles y ajustes
 js/partida.js       desarrollo de una partida
 tests/test.js       corrector, retos y traducciones
 tests/banco.js      todas las preguntas generadas
+tests/reglas-largas.js  reglas largas, solo para probar el corrector
 ```
 
 Sin dependencias. Las pruebas usan Node:

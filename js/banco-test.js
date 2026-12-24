@@ -4,7 +4,7 @@
 const nodo = typeof module !== 'undefined';
 const {familia, test, tabla, sueltas, opciones} = nodo ? require('./banco.js') : root.BANCO;
 const {SERV, sv, equipo, externa, ZONA, IF, dos, DIAS, HORAS, GENTE, WEBS, PAL, INI} = nodo ? require('./banco-reglas.js') : root.PIEZAS;
-const F = 'Fácil', M = 'Media', E = 'Examen';
+const F = 'Fácil', M = 'Media';
 
 /* ==================== iptables ==================== */
 familia('ipt', F, 'test', 'opciones', 2, tabla([
@@ -61,8 +61,6 @@ function recorre({n, estados, log, mezcla, quien}) {
 familia('ipt', F, 'test', 'recorre', 3, recorre({n: 2}));
 familia('ipt', M, 'test', 'recorre', 3, recorre({n: 3, estados: true, log: true}));
 familia('ipt', M, 'test', 'quien', 2, recorre({n: 3, estados: true, quien: true}));
-familia('ipt', E, 'test', 'recorre', 3, recorre({n: 4, estados: true, log: true, mezcla: true}));
-familia('ipt', E, 'test', 'quien', 2, recorre({n: 4, estados: true, log: true, mezcla: true, quien: true}));
 
 familia('ipt', M, 'test', 'vuelta', 3, (R) => {
   const s = R.el(SERV), [a, b] = dos(R), f = (o, d, p, e) => `iptables -A FORWARD -s ${o} -d ${d} -p ${s[1]} --${p} ${s[2]} -m state --state ${e} -j ACCEPT`;
@@ -96,23 +94,23 @@ familia('ipt', M, 'test', 'tipos', 1, tabla([
 ], (a) => [`Cortafuegos: ${a[0]}. ¿Qué lo define?`,`Firewall: ${a[1]}. What defines it?`], (b) => [`¿Qué tipo de cortafuegos es? ${b[0]}.`,`Which type of firewall is it? ${b[1]}.`]));
 
 const pub = (R) => ({s: R.el(SERV.filter((x) => x[1] === 'tcp')), ip: equipo(R, 'dmz'), q: R.el([2222, 8080, 8443, 5000, 9000, 10022])});
-familia('ipt', E, 'test', 'dnat', 3, (R) => {
+familia('ipt', M, 'test', 'dnat', 3, (R) => {
   const {s, ip, q} = pub(R), fw = '203.0.113.' + R.n(2, 20), cad = R.r() < .5;
   return test({p: cad ? [`Llega de fuera un paquete a ${fw}:${q}. ¿Qué destino ve la cadena FORWARD?`,`A packet arrives from outside for ${fw}:${q}. Which destination does FORWARD see?`] : [`Con política DROP, ¿qué destino tiene que aceptar la regla FORWARD que falta? Entran por ${fw}:${q}.`,`With a DROP policy, which destination must the missing FORWARD rule accept? They come in through ${fw}:${q}.`],
     c: `iptables -t nat -A PREROUTING -i eth0 -p tcp --dport ${q} -j DNAT --to-destination ${ip}:${s[2]}`, r: [`${ip}:${s[2]}`, `${ip}:${q}`, `${fw}:${q}`, `${fw}:${s[2]}`], w: ['PREROUTING va antes: el destino ya está cambiado.','PREROUTING goes first: the destination is already changed.']});
 });
-familia('ipt', E, 'test', 'snat', 2, (R) => {
+familia('ipt', M, 'test', 'snat', 2, (R) => {
   const z = R.el(['int','dmz']), a = equipo(R, z), p = externa(R), d = externa(R), v = R.r() < .5;
   const c = `iptables -t nat -A POSTROUTING -s ${ZONA[z].red} -o eth0 -j SNAT --to-source ${p}`, gw = ZONA[z].ip + '254';
   return v ? test({p: [`${a} abre una web de ${d}. ¿Qué origen ve el servidor?`,`${a} opens a site on ${d}. Which source does the server see?`], c, r: [p, a, gw, d], w: ['SNAT cambia el origen al salir.','SNAT changes the source on the way out.']})
     : test({p: [`${a} abre una web de ${d}. ¿A qué IP responde el servidor?`,`${a} opens a site on ${d}. Which IP does the server answer?`], c, r: [p, a, gw, d], w: ['Responde a la IP que ha visto; el cortafuegos deshace el cambio.','It answers the IP it saw; the firewall undoes the change.']});
 });
-familia('ipt', E, 'test', 'explica', 3, (R) => {
+familia('ipt', M, 'test', 'explica', 3, (R) => {
   const {s, ip, q} = pub(R), n = `${s[0]}`;
   return test({p: ['¿Qué hacen estas dos reglas juntas?','What do these two rules do together?'], c: `iptables -t nat -A PREROUTING -i eth0 -p tcp --dport ${q} -j DNAT --to-destination ${ip}:${s[2]}\niptables -A FORWARD -i eth0 -d ${ip} -p tcp --dport ${s[2]} -m state --state NEW,ESTABLISHED -j ACCEPT`,
     r: [[`Publican el ${n} de ${ip} en el puerto ${q}`,`They publish ${n} on ${ip} through port ${q}`],[`Publican el puerto ${q} de ${ip} en el ${s[2]}`,`They publish port ${q} of ${ip} on ${s[2]}`],[`Dejan que ${ip} salga a Internet por el puerto ${q}`,`They let ${ip} reach the Internet through port ${q}`],[`Dejan entrar por ${n} al propio cortafuegos`,`They allow ${n} into the firewall itself`]], w: ['La primera cambia el destino; la segunda deja pasar el paquete ya cambiado.','The first changes the destination; the second lets the changed packet pass.']});
 });
-familia('ipt', E, 'test', 'donde', 2, (R) => {
+familia('ipt', M, 'test', 'donde', 2, (R) => {
   const s = R.el(SERV), ip = equipo(R, 'dmz'), x = externa(R), T = ['nat · PREROUTING','nat · POSTROUTING','filter · FORWARD','filter · INPUT','filter · OUTPUT'];
   const [k, es, en] = R.el([
     [0, `Mandar a ${ip} el ${s[0]} que llega de Internet`, `Send ${s[0]} arriving from the Internet to ${ip}`],
@@ -122,16 +120,10 @@ familia('ipt', E, 'test', 'donde', 2, (R) => {
     [4, `Permitir que el cortafuegos use el ${s[0]} de ${x}`, `Let the firewall use ${s[0]} on ${x}`]]);
   return test({p: [`${es}. ¿Tabla y cadena?`,`${en}. Table and chain?`], r: opciones(R, T[k], T), w: k < 2 ? ['Se cambia una dirección: nat.','An address changes: nat.'] : ['Solo se acepta o descarta: filter.','It is only accepted or discarded: filter.']});
 });
-familia('ipt', E, 'test', 'omision', 3, (R) => {
-  const s = R.el(SERV), [a, b] = dos(R), partes = {i: `-i ${a.i}`, o: `-o ${b.i}`, s: `-s ${a.ip}`, d: `-d ${b.ip}`, sp: '--sport 1024:65535', st: '-m state --state NEW'};
-  const N = {i: ['La interfaz de entrada','The input interface'], o: ['La interfaz de salida','The output interface'], s: ['La IP de origen','The source IP'], d: ['La IP de destino','The destination IP'], sp: ['El puerto de origen','The source port'], st: ['El estado','The state']};
-  const f = R.el(Object.keys(N)), v = (k) => k === f ? '' : partes[k] + ' ';
-  return test({p: [`Nuevas conexiones ${s[0]} de ${a.ip} a ${b.ip}, con todos los parámetros. ¿Qué se ha olvidado?`,`New ${s[0]} connections from ${a.ip} to ${b.ip}, with every parameter. What was left out?`], c: `iptables -A FORWARD ${v('i')}${v('o')}${v('s')}${v('d')}-p ${s[1]} ${v('sp')}--dport ${s[2]} ${v('st')}-j ACCEPT`, r: opciones(R, N[f], Object.values(N)), w: ['Cada omisión resta 0,25.','Each omission costs 0.25.']});
-});
-familia('ipt', E, 'test', 'arquitecturas', 1, tabla([
+familia('ipt', M, 'test', 'arquitecturas', 1, tabla([
   ['APP-1',['Un solo cortafuegos','A single firewall']],['APP-2',['Un proxy en lugar del cortafuegos','A proxy instead of the firewall']],['APP-3',['Cortafuegos y proxy, sin DMZ','Firewall and proxy, no DMZ']],['APP-4',['Un cortafuegos con el proxy en una DMZ','One firewall with the proxy in a DMZ']],['APP-5',['Dos cortafuegos en el mismo segmento, con el proxy en la DMZ','Two firewalls on the same segment, proxy in the DMZ']],['APP-6',['El proxy en medio separa físicamente los dos cortafuegos','The proxy in the middle physically separates both firewalls']],['APP-7',['Pasarela de intercambio seguro o diodo','Secure exchange gateway or data diode']],
 ], (a) => [`Arquitectura ${a} del ENS. ¿Cómo es?`,`Spanish ENS architecture ${a}. What is it?`], (b) => [`¿Qué arquitectura del ENS es? ${b[0]}.`,`Which Spanish ENS architecture is it? ${b[1]}.`]));
-familia('ipt', E, 'test', 'zonas', 1, sueltas([
+familia('ipt', M, 'test', 'zonas', 1, sueltas([
   [['¿Por qué se analiza el tráfico que sale de la DMZ?','Why analyse traffic leaving the DMZ?'],[['Si la han comprometido, se pueden estar robando datos','If it is compromised, data may be leaking'],['Porque consume más ancho de banda','Because it uses more bandwidth'],['Porque NAT lo necesita','Because NAT needs it'],['Porque la DMZ no tiene cortafuegos','Because the DMZ has no firewall']],['El malware es bidireccional.','Malware goes both ways.']],
   [['¿Qué problema tiene un diodo de datos con TCP?','What is the issue between a data diode and TCP?'],[['TCP necesita ida y vuelta','TCP needs both directions'],['TCP va cifrado','TCP is encrypted'],['TCP no tiene puertos','TCP has no ports'],['TCP es demasiado lento','TCP is too slow']],['El diodo solo deja pasar en un sentido, por hardware.','A diode only lets data go one way, in hardware.']],
   [['Dos cortafuegos en serie. ¿Cómo conviene que sean?','Two firewalls in series. What should they be like?'],[['De distinto fabricante','From different vendors'],['Idénticos','Identical'],['Los dos de host','Both host-based'],['Uno permisivo','One permissive']],['Si no, el mismo fallo rompe los dos.','Otherwise the same flaw breaks both.']],
@@ -215,27 +207,12 @@ familia('sno', M, 'test', 'trampa', 1, sueltas([
   [['Dos IDS redundantes en el mismo segmento. ¿Cómo conviene que sean?','Two redundant IDSs on one segment. What should they be like?'],[['De distinto fabricante','From different vendors'],['Idénticos','Identical'],['Sin actualizar','Never updated'],['Los dos de host','Both host-based']],['Así un fallo no afecta a los dos.','So one flaw does not affect both.']],
   [['Quieres JOIN o NICK. ¿Por qué no valen dos content?','You want JOIN or NICK. Why do two contents not work?'],[['Exigen que estén los dos','They require both'],['content no admite mayúsculas','content does not accept capitals'],['Solo puede haber un content','Only one content is allowed'],['content solo vale en HTTP','content only works on HTTP']],['Para un O, pcre.','For an OR, use pcre.']],
 ]));
-familia('sno', E, 'test', 'cuantas', 4, (R) => {
-  const k = R.el(['limit','threshold','both']), c = R.el([2, 3, 4, 5, 10, 20]), n = R.el([1, 2, 3, 4, 5, 6]) * c + R.n(0, c - 1), sg = R.el([30, 60, 120]), f = {limit: Math.min(n, c), threshold: Math.floor(n / c), both: 1};
-  const v = f[k], r = [v]; for (const x of R.mezcla([f.limit, f.threshold, 1, n, 0, c, n - c, c + 1, v + 1])) if (x >= 0 && !r.includes(x) && r.length < 4) r.push(x);
-  return test({p: [`En menos de ${sg} s llegan ${n} paquetes de la misma IP. ¿Cuántas alertas?`,`${n} packets from the same IP arrive in under ${sg} s. How many alerts?`], c: `threshold:type ${k}, track by_src, count ${c}, seconds ${sg};`, r: r.map(String), w: {limit: [`limit: solo las ${c} primeras.`,`limit: only the first ${c}.`], threshold: [`threshold: una cada ${c}.`,`threshold: one every ${c}.`], both: ['both: una por intervalo, al llegar al número.','both: one per interval, on reaching the number.']}[k]});
-});
-familia('sno', E, 'test', 'relativo', 3, (R) => {
-  const x = R.el(INI), d = R.n(0, 20), w = R.n(4, 30), a = x.length + d, t = (i, f) => [`Del ${i} al ${f}`,`From ${i} to ${f}`];
-  return test({p: [`«${x}» ocupa los bytes 0 a ${x.length - 1}. ¿En qué bytes se busca «root»?`,`“${x}” takes bytes 0 to ${x.length - 1}. In which bytes is “root” searched?`], c: `content:"${x}"; offset:0; depth:${x.length}; content:"root"; distance:${d}; within:${w};`, r: opciones(R, t(a, a + w - 1), [t(d, d + w - 1), t(a, a + w + 3), t(a + 1, a + w), t(0, w - 1), t(x.length, x.length + w + 1)]), w: [`Final del patrón (${x.length}) más ${d}; desde ahí, ${w} bytes.`,`End of the pattern (${x.length}) plus ${d}; from there, ${w} bytes.`]});
-});
-familia('sno', E, 'test', 'yo', 3, (R) => {
-  const l = R.varios(['JOIN','NICK','SERVER','SELECT','UNION','PASS','USER','KILL'], 3), esta = l.map(() => R.r() < .5), pc = R.r() < .5, si = pc ? esta.some(Boolean) : esta.every(Boolean), hay = l.filter((_, i) => esta[i]);
-  const S = [['Sí: aparece al menos uno','Yes: at least one is there'],['Sí: aparecen todos','Yes: all are there'],['No: faltan textos','No: some texts are missing'],['No: no aparece ninguno','No: none is there']], k = si ? (pc ? 0 : 1) : hay.length || !pc ? 2 : 3;
-  if (!hay.length && !pc) return test({p: [`El paquete no lleva ni ${l[0]} ni ${l[1]} ni ${l[2]}. ¿Qué regla salta?`,`The packet has neither ${l[0]} nor ${l[1]} nor ${l[2]}. Which rule fires?`], r: [['Ninguna','None'],['La de pcre','The pcre one'],['La de tres content','The three-content one'],['Las dos','Both']], c: `1: ${l.map((x) => `content:"${x}";`).join(' ')}\n2: pcre:"/(${l.join('|')})/";`, w: ['Y pide todos; O, al menos uno.','AND needs all; OR, at least one.']});
-  return test({p: [`El paquete lleva ${hay.join(' y ') || 'otro texto'}${esta.every(Boolean) ? '' : `, sin ${l.filter((_, i) => !esta[i]).join(' ni ')}`}. ¿Salta?`,`The packet has ${hay.join(' and ') || 'other text'}${esta.every(Boolean) ? '' : `, without ${l.filter((_, i) => !esta[i]).join(' or ')}`}. Does it fire?`], c: pc ? `pcre:"/(${l.join('|')})/";` : l.map((x) => `content:"${x}";`).join(' '), r: [S[k], ...S.filter((_, i) => i !== k)], w: pc ? ['pcre con | es un O.','pcre with | is an OR.'] : ['Varios content son un Y.','Several contents are an AND.']});
-});
 /* Registro de un honeypot SSH: qué hace cada algoritmo */
 const LOG = {kex: ['curve25519-sha256','ecdh-sha2-nistp256','diffie-hellman-group14-sha256','diffie-hellman-group14-sha1','diffie-hellman-group-exchange-sha256'], key: ['ssh-ed25519','ssh-rsa','ecdsa-sha2-nistp256','rsa-sha2-512'], cif: ['aes128-ctr','aes256-ctr','aes192-ctr','aes256-cbc','aes128-cbc','3des-cbc','chacha20-poly1305@openssh.com'], mac: ['hmac-sha2-256','hmac-sha2-512','hmac-sha1','hmac-md5']};
 const cowrie = (R) => { const v = {kex: R.el(LOG.kex), key: R.el(LOG.key), cif: R.el(LOG.cif), mac: R.el(LOG.mac)}; return {v, c: `kex alg: b'${v.kex}' key alg: b'${v.key}'\noutgoing: b'${v.cif}' b'${v.mac}' b'none'`}; };
 const QUE = {kex: [['¿Qué algoritmo acuerda la clave?','Which algorithm agrees the key?'],['kex: key exchange.','kex: key exchange.']], key: [['¿Qué algoritmo autentica al servidor?','Which algorithm authenticates the server?'],['key alg: la clave de firma del servidor.','key alg: the server signing key.']], cif: [['¿Qué algoritmo cifra los datos?','Which algorithm encrypts the data?'],['Es el primero de outgoing.','It is the first in outgoing.']], mac: [['¿Qué algoritmo da la integridad?','Which algorithm gives integrity?'],['HMAC: un hash con clave.','HMAC: a keyed hash.']]};
 const honeypot = (R) => { const {v, c} = cowrie(R), k = R.el(Object.keys(QUE)); return test({p: [`Log de un honeypot SSH. ${QUE[k][0][0]}`,`SSH honeypot log. ${QUE[k][0][1]}`], c, r: [v[k], ...Object.keys(v).filter((x) => x !== k).map((x) => v[x])], w: QUE[k][1]}); };
-familia('sno', E, 'test', 'honeypot', 3, honeypot);
+familia('sno', M, 'test', 'honeypot', 3, honeypot);
 
 /* ==================== Squid, proxy, DLP y SIEM ==================== */
 familia('squ', F, 'test', 'tipos', 2, tabla([
@@ -276,7 +253,6 @@ function acceso(n, negar) {
 }
 familia('squ', F, 'test', 'acceso', 4, acceso(3, false));
 familia('squ', M, 'test', 'acceso', 3, acceso(3, true));
-familia('squ', E, 'test', 'acceso', 5, acceso(4, true));
 familia('squ', M, 'test', 'dlp', 1, tabla([
   ['EDM',['Hash de datos exactos registrados','Hash of exact registered data']],['IDM',['Huella del documento, con un % de similitud','Document fingerprint, with a similarity %']],['VML',['Análisis estadístico tras un entrenamiento','Statistical analysis after training']],['DCM',['Palabras clave y expresiones regulares','Keywords and regular expressions']],[['Detección por tipo de fichero','File type detection'],['Compara con una lista de tipos, también en comprimidos','Checks a list of types, inside archives too']],
 ], (a) => [`DLP: ¿cómo detecta ${Array.isArray(a) ? a[0].toLowerCase() : a}?`,`DLP: how does ${Array.isArray(a) ? a[1].toLowerCase() : a} detect?`], (b) => [`¿Qué mecanismo de DLP es? ${b[0]}.`,`Which DLP mechanism is it? ${b[1]}.`]));
@@ -292,7 +268,7 @@ familia('squ', M, 'test', 'dlp-tipos', 1, sueltas([
   [['Buscas números de tarjeta con una expresión regular. ¿Qué mecanismo?','You look for card numbers with a regular expression. Which mechanism?'],['DCM','EDM','IDM','VML'],['Describe el contenido.','It describes the content.']],
   [['Buscas los DNI exactos de tu base de clientes. ¿Qué mecanismo?','You look for the exact IDs in your customer database. Which mechanism?'],['EDM','IDM','VML','DCM'],['Coincidencia exacta, por hash.','Exact match, by hash.']],
 ]));
-familia('squ', E, 'test', 'siem', 2, sueltas([
+familia('squ', M, 'test', 'siem', 2, sueltas([
   [['¿Qué aporta un SIEM frente a mirar cada log?','What does a SIEM add over reading each log?'],[['Correlaciona eventos de muchas fuentes','It correlates events from many sources'],['Bloquea el tráfico','It blocks traffic'],['Cifra los logs','It encrypts logs'],['Sustituye al cortafuegos','It replaces the firewall']],['Menos falsos positivos y ataques complejos visibles.','Fewer false positives and complex attacks become visible.']],
   [['El DLP bloquea 5 envíos, hay un acceso de noche y un cambio de permisos del mismo usuario. ¿Qué hace el SIEM?','The DLP blocks 5 uploads, there is a night login and a permission change, all by one user. What does the SIEM do?'],[['Los une en un incidente crítico','Joins them into a critical incident'],['Los trata como tres avisos sueltos','Treats them as three separate alerts'],['Borra los repetidos','Deletes duplicates'],['Desactiva el DLP','Disables the DLP']],['Eso es correlacionar.','That is correlation.']],
   [['Snort ve la descarga de un fichero raro y luego el DLP ve datos saliendo a ese mismo servidor. ¿Qué indica?','Snort sees an odd download, then the DLP sees data leaving to that same server. What does it suggest?'],[['Malware que exfiltra datos','Malware exfiltrating data'],['Un falso positivo','A false positive'],['Una copia de seguridad','A backup'],['Un fallo de NAT','A NAT failure']],['Dos eventos sueltos que juntos dicen mucho.','Two loose events that say a lot together.']],
@@ -306,7 +282,7 @@ familia('squ', E, 'test', 'siem', 2, sueltas([
   [['Filtras por MAC con arp y no funciona con otra planta. ¿Por qué?','You filter by MAC with arp and another floor does not match. Why?'],[['Está en otra VLAN','It is on another VLAN'],['arp solo mira IP','arp only checks IPs'],['Falta la contraseña','The password is missing'],['arp no admite ficheros','arp does not take files']],['La MAC no cruza el router.','The MAC does not cross the router.']],
 ]));
 /* Una configuración con un solo fallo */
-familia('squ', E, 'test', 'fallo', 3, (R) => {
+familia('squ', M, 'test', 'fallo', 3, (R) => {
   const g = R.el(GENTE), v = R.el(WEBS), net = `192.168.${R.n(1, 30)}.0/24`, base = [`acl ${g} src ${net}`, `acl ${v} dstdomain "/etc/squid/${v}"`, 'acl password proxy_auth REQUIRED', `http_access deny ${v}`, `http_access allow ${g} password`, 'http_access deny all'];
   const X = {
     orden: [['El deny va detrás del allow','The deny comes after the allow'], () => [base[0], base[1], base[2], base[4], base[3], base[5]], [`${g} entra antes de llegar al deny.`,`${g} gets in before reaching the deny.`]],
