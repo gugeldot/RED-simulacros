@@ -157,7 +157,7 @@
   const NIVEL = {
     // los que no son de Fácil
     Media:
-      'ti7 ti9 ts3 ts4 ts5 ts6 ts8 tq5 tq6 tw3 tw4 tp1 tp3 tp5 tt1 tt3 tt5 kc1 kc3 kc11 kc6 kc7 ka3 kh2 kd2 kd4 kr3 kr5 kf3 kf5 ti8 ts7 tq1 tq2 ow3 op1 op2 ot2 ot4 oc4 oa1 od1 or2 or3 of1 of3 ep2 ep5 et3 et5 ew4 ec4 ec6 eh4 ef3',
+      'ti7 ti9 ts3 ts4 ts5 ts6 ts8 tq5 tq6 tw3 tw4 tp1 tp3 tp5 tt1 tt3 tt5 kc1 kc3 kc11 kc6 kc7 ka3 kh2 kd2 kd4 kr3 kr5 kf3 kf5 ti8 tq1 tq2 ow3 op1 op2 ot2 ot4 oc4 oa1 od1 or2 or3 of1 of3 ep2 ep5 et3 et5 ew4 ec4 ec6 eh4 ef3',
     Examen: 'tp6 tp7 tp2 tt2 tt4 kc8 kc10 ka4 ka5 kh3 kr6 kf6 op3 op4 oc5 oa2 od2 or1 or4 of2 oh1 ep3 ep6 et6 nd4 ef1',
   };
   const DE = Object.fromEntries(Object.entries(NIVEL).flatMap(([d, s]) => s.split(' ').map((id) => [id, d])));

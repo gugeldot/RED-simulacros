@@ -134,16 +134,24 @@ module.exports = (ok, tr) => {
       for (let i = 1; i <= n; i++) if (t === 'limit' ? i <= c : t === 'threshold' ? i % c === 0 : i === c) al++;
       return da(al);
     }
-    if (x.fam === 'busca') {
-      const datos = p.match(/^Datos: (.+) · /)[1],
-        [, y, o, d] = x.c.match(/content:"(.+?)";.*offset:(\d+); depth:(\d+)/),
-        nc = x.c.includes('nocase');
-      let esta = false;
-      for (let i = +o; i + y.length <= Math.min(datos.length, +o + +d); i++) {
-        const z = datos.substr(i, y.length);
-        esta ||= nc ? z.toLowerCase() === y.toLowerCase() : z === y;
-      }
-      return ok(esta === (x.r[0] === 'Sí'), id + ' ' + x.c);
+    if (x.fam === 'significa') {
+      const [k, , a, , , b, q] = x.c.split(' '),
+        n = { any: 'cualquier sitio' };
+      const hace = { alert: 'Alerta', log: 'Guarda sin alertar', pass: 'Ignora', drop: 'Bloquea sin avisar', reject: 'Bloquea y avisa al remitente' }[k];
+      ok(x.c.includes(`msg:"${x.r[0].split(': ')[1].split(' de ')[0]}"`) && +q > 0, id);
+      return da(`${hace}: ${x.c.match(/msg:"(.+?)"/)[1]} de ${n[a] || a} a ${n[b] || b}`);
+    }
+    if (x.fam === 'contenido') {
+      const y = x.c.match(/content:"(.+?)"/)[1],
+        o = +(x.c.match(/offset:(\d+)/)?.[1] || 0),
+        d = x.c.match(/depth:(\d+)/)?.[1];
+      ok(!d || +d === y.length, id + ' ' + x.c);
+      return da(d ? `Si los ${d} primeros bytes son «${y}»` : o ? `Si «${y}» aparece a partir del byte ${o}` : `Si «${y}» aparece en cualquier parte`);
+    }
+    if (x.fam === 'posicion') {
+      const [, y, z, o, i, n] = x.c.match(/content:"(.+?)"; content:"(.+?)"; (\w+):(\d+); \w+:(\d+);/);
+      ok(+n >= z.length, id + ' no cabe: ' + x.c);
+      return da(`${o === 'distance' ? `Tras «${y}»` : 'Desde el inicio'}: salta ${i} bytes y mira ${n}`);
     }
     if (x.fam === 'acceso') {
       const lee = (re) => (p.match(re)?.[1] || '').split(', '),

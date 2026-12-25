@@ -162,36 +162,28 @@ familia('sno', F, 'regla', 'protocolo', 2, (R) => {
   const p = R.el(['icmp','tcp','udp']), k = R.el(['alert','log','pass']), [a, b] = lados(R);
   return una(mas(AS[k][0], nom(p.toUpperCase()), deA(a, b), p === 'icmp' ? '.' : [', a cualquier puerto.',', any port.']), `${k} ${p} ${a} any -> ${b} any` + op(p.toUpperCase()), mas(AS[k][1], [' La cabecera siempre lleva las 7 partes.',' The header always has all 7 parts.']));
 });
-const DIRS = ['/var/log/snort','/tmp/snort','/srv/registros','/home/ana/snort','/var/log/ids'], PCAPS = ['captura.pcap','lunes.pcap','incidente.pcap','dmz.pcap','sospechoso.pcap','noche.pcap'], CONF = ['/etc/snort/snort.conf','/etc/snort/dmz.conf','/etc/snort/pruebas.conf'];
+const DIRS = ['/var/log/snort','/tmp/snort','/srv/registros','/home/ana/snort','/var/log/ids'], PCAPS = ['captura.pcap','lunes.pcap','incidente.pcap','dmz.pcap','sospechoso.pcap','noche.pcap'];
 familia('sno', F, 'regla', 'orden', 1, (R) => R.r() < .4
   ? ((d) => una([`Sniffer completo (-dev) que guarda en ${d}.`,`Full sniffer (-dev) that saves to ${d}.`], `snort -dev -l ${d}`, ['Con -l pasa a modo logger.','With -l it becomes logger mode.']))(R.el(DIRS))
   : ((f) => una([`Lee la captura ${f} mostrando datos, enlace y paquetes.`,`Read the capture ${f} showing data, link headers and packets.`], `snort -dev -r ${f}`, ['-r lee de un fichero en vez de la red.','-r reads from a file instead of the network.']))(R.el(PCAPS)));
 
 const PAL = ['admin','passwd','login','root','cmd.exe','powershell','wget','shell','DELETE','token','base64','exec','union select','/etc/shadow','.htaccess','phpmyadmin','eval(','backup.zip','xp_cmdshell','id_rsa','sudo','netcat','config.php','secret'];
 const INI = ['GET','POST','PUT','HEAD','DELETE','USER','PASS','EHLO','OPTIONS','TRACE','CONNECT','RETR','STOR','QUIT','NICK','JOIN'];
-const TXT = [['HTTP','tcp',80],['HTTP','tcp',8080],['FTP','tcp',21],['Telnet','tcp',23],['SMTP','tcp',25],['IRC','tcp',6667],['POP3','tcp',110],['SMB','tcp',445]];
-familia('sno', M, 'regla', 'nids', 1, (R) => {
-  const c = R.el(CONF), d = R.el(DIRS), i = R.el(['eth0','eth1','eth2','wlan0']), f = R.el(PCAPS);
-  return R.r() < .75
-    ? una([`Arranca Snort como NIDS: configuración ${c}, registro en ${d}, interfaz ${i}.`,`Start Snort as a NIDS: configuration ${c}, logging to ${d}, interface ${i}.`], `snort -c ${c} -l ${d} -i ${i}`, ['Con -c carga las reglas: modo NIDS.','-c loads the rules: NIDS mode.'])
-    : una([`Analiza la captura ${f} con la configuración ${c} y guarda en ${d}.`,`Analyse the capture ${f} with configuration ${c} and save to ${d}.`], `snort -r ${f} -c ${c} -l ${d}`, ['-r lee una captura; -c carga las reglas.','-r reads a capture; -c loads the rules.']);
+/* Media: solo cabecera y msg, sid y rev, que es lo que se pide escribir sin manual */
+const ACS = ['alert','log','pass','drop','reject'];
+const maquina = (R) => R.el([`192.168.${R.n(1, 9)}.${R.n(10, 99)}`, `10.0.${R.n(1, 9)}.${R.n(10, 99)}`, externa(R)]);
+const par = (R) => { let a, b; do { a = maquina(R); b = maquina(R); } while (a === b); return [a, b]; };
+familia('sno', M, 'regla', 'maquinas', 3, (R) => {
+  const s = R.el(SERV), k = R.el(ACS), [a, b] = par(R);
+  return una(mas(AS[k][0], nom(sv(s)), deA(a, b), '.'), `${k} ${s[1]} ${a} any -> ${b} ${s[2]}` + op(s[0]), mas(AS[k][1], [' El puerto del servicio va en el destino.',' The service port goes on the destination side.']));
 });
-familia('sno', M, 'regla', 'texto', 3, (R) => {
-  const s = R.el(TXT), x = R.el(PAL), n = R.r() < .5, [a, b] = lados(R);
-  return una([`Alerta si aparece «${x}», ${n ? 'en mayúsculas o minúsculas' : 'tal cual'}, en el tráfico ${sv(s)}${deA(a, b)[0]}.`,`Alert if “${x}” appears, ${n ? 'in upper or lower case' : 'exactly as written'}, in ${sv(s)} traffic${deA(a, b)[1]}.`], `alert tcp ${a} any -> ${b} ${s[2]}` + op(s[0], `content:"${x}"; ${n ? 'nocase; ' : ''}`), n ? ['nocase va detrás del content al que afecta.','nocase goes after the content it affects.'] : ['Sin nocase, content distingue mayúsculas.','Without nocase, content is case-sensitive.']);
-});
-familia('sno', M, 'regla', 'syn', 2, (R) => {
-  const s = R.el(SERV.filter((x) => x[1] === 'tcp')), k = R.el(['alert','drop','reject']), [a, b] = lados(R);
-  return una(mas(AS[k][0], ['SYN','SYN traffic'], [` al ${sv(s)}`,` to ${sv(s)}`], deA(a, b), '.'), `${k} tcp ${a} any -> ${b} ${s[2]}` + op(s[0], 'flags:S; '), mas(AS[k][1], [' flags:S es el inicio de una conexión.',' flags:S is the start of a connection.']));
-});
-familia('sno', M, 'regla', 'bloquear', 2, (R) => {
+familia('sno', M, 'regla', 'bloquear', 3, (R) => {
   const s = R.el(SERV), k = R.el(['drop','reject']), [a, b] = lados(R);
   return una(mas(AS[k][0], nom(sv(s)), deA(a, b), '.'), `${k} ${s[1]} ${a} any -> ${b} ${s[2]}` + op(s[0]), AS[k][1]);
 });
-const RANGO = [[1,1023],[6660,6669],[6800,7000],[135,139],[5900,5910],[20,21],[8000,8099],[27015,27030],[1024,65535]];
-familia('sno', M, 'regla', 'rango', 1, (R) => {
-  const p = R.el(['tcp','udp']), [x, y] = R.el(RANGO), k = R.el(['alert','log','drop']), [a, b] = lados(R);
-  return una(mas(AS[k][0], nom(p.toUpperCase()), deA(a, b), [`, puertos ${x} a ${y}.`,`, ports ${x} to ${y}.`]), `${k} ${p} ${a} any -> ${b} ${x}:${y}` + op(p.toUpperCase()), ['Los rangos van con dos puntos.','Ranges use a colon.']);
+familia('sno', M, 'regla', 'vuelta', 1, (R) => {
+  const s = R.el(SERV), k = R.el(ACS), [a, b] = par(R);
+  return una(mas(AS[k][0], [`que sale del puerto ${s[1].toUpperCase()} ${s[2]}`,`traffic leaving ${s[1].toUpperCase()} port ${s[2]}`], deA(a, b), '.'), `${k} ${s[1]} ${a} ${s[2]} -> ${b} any` + op(s[0]), mas(AS[k][1], [' Es el puerto de origen: a la izquierda.',' It is the source port: on the left.']));
 });
 
 /* ==================== Squid ==================== */
@@ -220,6 +212,6 @@ familia('squ', M, 'regla', 'mac', 2, (R) => { const n = R.el(['equipos','portati
 familia('squ', M, 'regla', 'negar', 4, (R) => { const a = R.el(['allow','deny']), [n, m] = R.r() < .5 ? [R.el(GENTE), R.el([...WEBS, 'malas','extens'])] : [R.el(WEBS), R.el([...GENTE, 'jefe'])]; return una([`En una línea: ${PER[a][0].toLowerCase()} «${n}» siempre que NO sea «${m}».`,`In one line: ${PER[a][1].toLowerCase()} “${n}” as long as it is NOT “${m}”.`], `http_access ${a} ${n} !${m}`, ['El ! niega y va pegado al nombre.','! negates and is attached to the name.']); });
 familia('squ', M, 'regla', 'tres', 4, (R) => { const n = R.el(GENTE), y = R.el(['password', ...HORARIO.slice(0, 4)]), [m, k] = R.varios([...WEBS, 'malas','extens'], 2), q = R.r() < .5; return una([`En una línea: permite a «${n}» si cumple «${y}», siempre que no sea «${m}»${q ? ` ni «${k}»` : ''}.`,`In one line: allow “${n}” if it matches “${y}”, as long as it is not “${m}”${q ? ` or “${k}”` : ''}.`], `http_access allow ${n} ${y} !${m}${q ? ` !${k}` : ''}`, ['Todo en la misma línea: Y. Lo negado, con !.','Everything on one line: AND. Negated ones take !.']); });
 
-const API = {SERV, sv, equipo, externa, ZONA, NET, IF, dos, DIAS, HORAS, GENTE, WEBS, DOM, PAL, INI, mas, SEMANA: ['S','M','T','W','H','F','A']};
+const API = {SERV, sv, lados, sitio, ACS, equipo, externa, ZONA, NET, IF, dos, DIAS, HORAS, GENTE, WEBS, DOM, PAL, INI, mas, SEMANA: ['S','M','T','W','H','F','A']};
 if (nodo) module.exports = API; else root.PIEZAS = API;
 })(this);

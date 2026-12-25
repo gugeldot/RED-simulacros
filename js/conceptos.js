@@ -22,7 +22,8 @@ const LECCION = {
   ['Acciones', 'alert alerta y guarda. log solo guarda. pass ignora. drop bloquea y guarda. reject bloquea y avisa.']],
  sno1: [
   ['Buscar texto', 'content busca un texto. nocase, justo detrás, ignora las mayúsculas.'],
-  ['Desde el inicio', 'offset: dónde empezar. depth: cuántos bytes mirar.', 'content:"GET"; offset:0; depth:3;']],
+  ['Desde el inicio', 'offset: dónde empezar. depth: cuántos bytes mirar.', 'content:"GET"; offset:0; depth:3;'],
+  ['Desde el patrón anterior', 'distance: cuántos bytes saltar. within: en cuántos buscar.', 'content:"GET"; content:"download"; distance:10; within:9;']],
  squ: [
   ['Proxy caché', 'Entre los usuarios e Internet: guarda páginas y filtra. Puerto 3128.'],
   ['Definir y aplicar', 'acl define (nombre, tipo, valor). http_access aplica (allow o deny).', 'acl localnet src 192.168.1.0/24\nhttp_access allow localnet']],
@@ -65,8 +66,7 @@ const TEST = {
   q('ts3','¿Desde dónde cuenta distance?',['Desde el final del último patrón encontrado','Desde el inicio de los datos','Desde el final del paquete','Desde la cabecera IP'],'distance es relativo; offset cuenta desde el inicio.'),
   q('ts4','¿Con qué opción se empareja offset?',['depth','within','distance','nocase'],'offset + depth, desde el inicio; distance + within, desde el anterior.'),
   q('ts5','¿Qué hace esta regla?',['Alerta del SSH que entra en la red interna','Bloquea el SSH que entra en la red interna','Alerta del SSH que sale de la red interna','Guarda el SSH sin alertar'],'alert no bloquea, y el 22 está en el lado del destino.','alert tcp any any -> $HOME_NET 22 (msg:"SSH"; sid:1000001; rev:1;)'),
-  q('ts6','Una regla con tres content salta cuando…',['aparecen los tres','aparece cualquiera de los tres','aparecen seguidos y sin nada en medio','aparecen en paquetes distintos'],'Varios content son un Y. Para un O, pcre.'),
-  q('ts7','Quieres una sola alerta por intervalo cuando se llegue a 20 paquetes. ¿Qué tipo de threshold?',['both','limit','threshold','track'],'limit avisa las primeras; threshold, cada N.'),
+  q('ts6','Una regla con tres content salta cuando…',['aparecen los tres','aparece cualquiera de los tres','aparecen seguidos y sin nada en medio','aparecen en paquetes distintos'],'Varios content son un Y: hacen falta todos.'),
   q('ts8','¿Qué ventaja tiene detectar por anomalías?',['Puede detectar ataques desconocidos','Genera menos falsos positivos','No necesita conocer la red','Es más rápido que por firmas'],'A cambio da muchos falsos positivos y hay que modelar lo normal.'),
   q('ts9','¿Qué hace reject que no hace drop?',['Avisar al remitente','Guardar el paquete','Bloquear el paquete','Activar otra regla'],'Los dos bloquean y guardan.')],
  squ: [

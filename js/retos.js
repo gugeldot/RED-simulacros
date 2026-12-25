@@ -33,12 +33,10 @@ sno: [[
  {id:'s5', g:'Solo guarda, sin alertar, el Telnet (TCP 23) hacia $HOME_NET.', l:['log tcp any any -> $HOME_NET 23'+S('Telnet')], w:'log guarda; alert guarda y además alerta.'},
  {id:'s6', g:'Ignora el tráfico TCP del equipo 192.168.1.10 hacia $HOME_NET, a cualquier puerto.', l:['pass tcp 192.168.1.10 any -> $HOME_NET any'+S('Equipo de confianza')], w:'pass ignora el paquete.'},
 ],[
- {id:'s7', g:'Arranca Snort como NIDS: configuración /etc/snort/snort.conf, registro en /var/log/snort, interfaz eth0.', l:['snort -c /etc/snort/snort.conf -l /var/log/snort -i eth0'], w:'Con -c carga las reglas: modo NIDS.'},
- {id:'s8', g:'Analiza la captura captura.pcap con la configuración /etc/snort/snort.conf.', l:['snort -r captura.pcap -c /etc/snort/snort.conf'], w:'-r lee una captura: útil en forense.'},
- {id:'s9', g:'Alerta de paquetes SYN al puerto TCP 22 de $HOME_NET.', l:['alert tcp any any -> $HOME_NET 22 (msg:"Intento SSH"; flags:S; sid:1000001; rev:1;)'], w:'flags:S = paquete SYN, inicio de conexión.'},
- {id:'s10', g:'Alerta si aparece «admin», en mayúsculas o minúsculas, en el tráfico TCP al puerto 80 de $HOME_NET.', l:['alert tcp any any -> $HOME_NET 80 (msg:"Busca admin"; content:"admin"; nocase; sid:1000001; rev:1;)'], w:'nocase afecta al content anterior: va detrás.'},
  {id:'s12', g:'Bloquea y guarda el Telnet (TCP 23) hacia $HOME_NET, sin avisar al remitente.', l:['drop tcp any any -> $HOME_NET 23'+S('Telnet bloqueado')], w:'drop bloquea y guarda; sdrop bloquea sin guardar.'},
  {id:'s13', g:'Bloquea, guarda y avisa al remitente: FTP (TCP 21) hacia $HOME_NET.', l:['reject tcp any any -> $HOME_NET 21'+S('FTP rechazado')], w:'reject avisa: en TCP, con un reset.'},
+ {id:'s20', g:'Alerta del SSH (TCP 22) del equipo 192.168.1.20 al equipo 192.168.1.10.', l:['alert tcp 192.168.1.20 any -> 192.168.1.10 22'+S('SSH entre equipos')], w:'Quien se conecta, a la izquierda; el servidor y su puerto, a la derecha.'},
+ {id:'s21', g:'Solo guarda las respuestas web: TCP que sale del puerto 80 de $HOME_NET hacia cualquier sitio.', l:['log tcp $HOME_NET 80 -> any any'+S('Respuesta web')], w:'En la respuesta, el puerto del servicio es el de origen.'},
 ]],
 squ: [[
  {id:'q1', g:'Haz que Squid escuche en su puerto por defecto.', l:['http_port 3128'], w:'El puerto por defecto de Squid es el 3128.'},
